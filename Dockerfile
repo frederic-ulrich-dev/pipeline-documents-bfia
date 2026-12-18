@@ -14,6 +14,8 @@ RUN pip install -r requirements.txt
 # Seuls les fichiers servis ou importés par app.py entrent dans l'image (voir .dockerignore).
 COPY *.py ./
 COPY interface/ interface/
+# Réponses attendues du test de justesse (bonus 1), lues par evaluation.py.
+COPY references/references.json references/
 
 # Utilisateur sans droits : l'application n'écrit rien sur le disque.
 RUN useradd --system --uid 10001 --no-create-home boite

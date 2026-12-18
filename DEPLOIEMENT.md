@@ -9,7 +9,7 @@ Navigateur ──► 127.0.0.1:8080 ──► Nginx (conteneur nginx) ──► 
 
 | Fichier | Rôle |
 | --- | --- |
-| `Dockerfile` | Image Python 3.12 avec `requirements.txt`, le code et `interface/`. Utilisateur sans droits, contrôle de santé sur `/`. |
+| `Dockerfile` | Image Python 3.12 avec `requirements.txt`, le code, `interface/` et `references/references.json` (test de justesse). Utilisateur sans droits, contrôle de santé sur `/`. |
 | `.dockerignore` | Exclut `.git`, `.venv`, les PDF, les ZIP, les tests et `.env*` de l’image. |
 | `compose.yaml` | Les deux services, disque en lecture seule, aucun privilège, redémarrage automatique. |
 | `deploy/nginx.conf` | Frontal : noms autorisés, contrôle d’origine, taille des envois, délais. |
@@ -61,4 +61,5 @@ Sur un Mac mini (Docker Desktop, arm64), à travers un tunnel SSH :
 - aperçu du 05 (QR 2932.65), import du ZIP du cours (8 PDF), traitement sans clé refusé (401) ;
 - hôte étranger coupé, origine étrangère ou absente refusée (403), envoi de 10 Mo refusé (413) ;
 - en-têtes de sécurité de l’application conservés, version de Nginx masquée ;
-- import et lecture locale dans Chrome.
+- import et lecture locale dans Chrome ;
+- plan du test de justesse et de stabilité (`/api/evaluation`) prêt dans le conteneur, bilan calculé à travers Nginx.
