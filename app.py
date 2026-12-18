@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+from evaluation import plan as plan_evaluation, repondre_bilan
 from lecture import MAX_OCTETS, Document, PdfInvalide, lire_qr
 from lot import ouvrir_lot
 from modele import ErreurModele, Modele
@@ -26,6 +27,8 @@ RESSOURCES = {
     "/bpmn.js": ("bpmn.js", "text/javascript"),
     "/alpes.svg": ("alpes.svg", "image/svg+xml"),
     "/sapin.svg": ("sapin.svg", "image/svg+xml"),
+    "/evaluation.js": ("evaluation.js", "text/javascript"),
+    "/evaluation.css": ("evaluation.css", "text/css"),
 }
 
 
@@ -34,7 +37,8 @@ class Serveur(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Requete)
         self.acces = threading.Lock()
         self.lectures = threading.BoundedSemaphore(2)
-        self.requetes = {route: deque() for route in ("/api/traiter", "/api/apercu", "/api/lot")}
+        self.requetes = {route: deque() for route in ("/api/traiter", "/api/apercu", "/api/lot",
+                                                     "/api/evaluation/bilan")}
 
     def autoriser(self, route):
         with self.acces:
@@ -82,6 +86,8 @@ class Requete(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.hote_local():
             return self.erreur(403, "Accès local uniquement.")
+        if self.path == "/api/evaluation":
+            return self.repondre(200, plan_evaluation())
         if self.path not in RESSOURCES:
             return self.erreur(404, "Page inconnue.")
         fichier, mime = RESSOURCES[self.path]
@@ -94,6 +100,8 @@ class Requete(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.hote_local() or self.headers.get("Origin") != f"http://{self.headers['Host']}":
             return self.erreur(403, "Origine refusée.")
+        if self.path == "/api/evaluation/bilan":
+            return repondre_bilan(self)
         if self.path not in self.server.requetes:
             return self.erreur(404, "Traitement inconnu.")
         attendu = "application/zip" if self.path == "/api/lot" else "application/pdf"

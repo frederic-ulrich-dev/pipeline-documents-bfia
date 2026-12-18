@@ -45,7 +45,7 @@ function afficher() {
   id("lancer").title = filtre ? "Affichez toutes les pièces pour traiter le lot." : ""
   id("lancer").textContent = occupe ? "En cours…" : restant === 0 ? "Lot traité"
     : restant === 1 ? "Traiter 1 PDF" : "Traiter les " + restant + " PDF"
-  for (const nom of ["ajouter", "choisir", "vider", "reglages"]) id(nom).disabled = occupe
+  for (const nom of ["ajouter", "choisir", "vider", "reglages", "tester"]) id(nom).disabled = occupe
   id("reglages").querySelector("span").textContent = cle ? "Clé en mémoire" : "Clé OpenAI"
   id("vide").hidden = !!visibles.length
   id("liste").replaceChildren(...visibles.map(doc => ligne(doc, doc === selection, () => choisir(doc))))
@@ -286,3 +286,14 @@ window.addEventListener("drop", e => {
   document.body.classList.remove("depot")
   if (!document.querySelector("dialog[open]")) importer(Array.from(e.dataTransfer.files))
 })
+
+// Bonus 1 · accès limité pour le test de justesse et de stabilité (interface/evaluation.js).
+// La clé n'est jamais transmise : evaluation.js demande une lecture comme le bouton « Traiter ».
+export const seance = {
+  fichiers: () => pieces.map(doc => doc.fichier),
+  occupe: () => occupe,
+  avecCle: action => { if (cle) action(); else regler(action) },
+  reserver: etat => { occupe = etat; afficher() },
+  oublierCle: () => { cle = ""; afficher() },
+  lire: fichier => requete("traiter", fichier),
+}
