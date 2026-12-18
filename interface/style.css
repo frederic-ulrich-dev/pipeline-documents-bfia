@@ -155,9 +155,6 @@ dialog::backdrop { background: #0c2823a1; }
 dialog h2 { margin: 0 28px 20px 0; }
 dialog p { margin: 12px 0; font-size: 15px; }
 dialog .icone { position: absolute; top: 11px; right: 11px; }
-dialog ol { padding-left: 21px; margin: 21px 0; }
-dialog li { padding-left: 5px; margin-top: 16px; }
-dialog li p { margin: 4px 0; font-size: 14px; }
 code { font-size: 13px; }
 .fin { margin-top: 24px; justify-content: flex-end; }
 label { display: block; font-size: 14px; font-weight: 600; margin: 20px 0 6px; }
@@ -184,8 +181,8 @@ input, select { width: 100%; min-width: 0; margin-bottom: 8px; }
 @media (max-width: 730px) {
   .bande { min-height: 74px; }
   nav { gap: 2px; }
-  #guide { width: 44px; padding: 0; }
-  #guide span, .nom svg { display: none; }
+  #guide { padding: 5px 7px; font-size: 13px; }
+  #guide svg, .nom svg { display: none; }
   #reglages { font-size: 13px; padding: 8px 10px; gap: 6px; }
   .identite { font-size: 21px; gap: 8px; }
   .identite small { font-size: 8px; }
@@ -216,6 +213,9 @@ input, select { width: 100%; min-width: 0; margin-bottom: 8px; }
   footer { font-size: 12px; }
 }
 @media (max-width: 380px) {
+  .identite img { display: none; }
+  .identite { font-size: 18px; }
+  #guide, #reglages { padding-inline: 5px; }
   #reglages svg { display: none; }
   .documents th:nth-child(2), .documents td:nth-child(2) { width: 62px; padding: 3px; font-size: 12px; }
   .documents th:nth-child(4) { width: 90px; }

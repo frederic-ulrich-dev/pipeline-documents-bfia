@@ -1,0 +1,282 @@
+body:has(#aide[open]) { overflow: hidden; }
+#aide {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  background: var(--papier);
+  overscroll-behavior: contain;
+  scroll-padding-top: 76px;
+  border: 0;
+  border-radius: 0;
+}
+.guide-haut {
+  background: var(--blanc);
+  border-bottom: 1px solid var(--bord);
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.guide-haut .large, .ligne-guide, .entete-recu, .sommes div, .nom-guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.guide-haut .large { min-height: 66px; }
+.nom-guide { font: 23px var(--serif); letter-spacing: -.035em; }
+.guide-corps { padding: 30px 0 54px; }
+.guide-corps .ligne-guide { flex-wrap: wrap; }
+#titre-aide { font-size: clamp(32px, 3.5vw, 46px); letter-spacing: -.045em; margin: 0; }
+#aide h3 { font-size: clamp(24px, 2vw, 29px); }
+.choix-guide {
+  background: #e7ece6;
+  padding: 4px;
+  display: inline-flex;
+  gap: 3px;
+  border-radius: 12px;
+}
+.choix-guide button {
+  background: transparent;
+  border: 0;
+  padding: 8px 15px;
+  font-size: 14px;
+  color: #475d54;
+}
+.choix-guide button[aria-pressed=true] { background: white; color: var(--sapin); box-shadow: 0 1px 4px #14382b21; }
+#niveaux button[aria-pressed=true] { background: var(--sapin); color: white; }
+.choix-guide button:hover:not([aria-pressed=true]) { background: #ffffffa6; }
+.exemple {
+  display: grid;
+  grid-template-columns: 1.4fr minmax(345px, 1fr);
+  align-items: center;
+  gap: 7%;
+  background: #edf3eb;
+  margin-top: 22px;
+  padding: 24px 3%;
+  border-radius: 16px;
+}
+.explication { min-width: 0; }
+#aide .explication p { font-size: 16px; color: #344f45; line-height: 1.5; max-width: 65ch; }
+#aide .explication p:last-of-type { margin-bottom: 0; }
+#aide details { margin-top: 5px; }
+#aide summary { padding-block: 11px; }
+#aide summary:hover { text-decoration: underline; }
+#aide code, #etape code { overflow-wrap: anywhere; font-size: 14px; color: var(--sapin); }
+.recu {
+  border: 1px solid #d4e0d5;
+  background: white;
+  padding: 17px 22px;
+  border-radius: 9px;
+  font-size: 14px;
+  box-shadow: 0 3px 8px #1a362409;
+  font-variant-numeric: tabular-nums;
+}
+.entete-recu { border-bottom: 1px dashed #bdcfc4; padding-bottom: 10px; flex-wrap: wrap; gap: 4px; }
+.entete-recu span { color: var(--secondaire); }
+.recu label { margin: 10px 0 4px; font-size: 13px; color: var(--secondaire); }
+.recu select { padding: 7px 9px; }
+.sommes { display: block; }
+.sommes div { margin: 4px 0; }
+.sommes dd { font-weight: 600; white-space: nowrap; }
+#verdict { font-weight: 600; color: var(--ambre); background: #fff2db; padding: 8px 10px; border-radius: 6px; margin: 10px 0 6px; }
+#verdict.accord { color: var(--sapin); background: #e7f3ea; }
+.recu small { font-size: 12px; }
+.plan-guide { margin-top: 30px; }
+.commandes-guide { margin: 9px 0 14px; }
+#aide #contexte { max-width: 80ch; margin: 0; flex: 1 1 340px; }
+#formats { background: transparent; padding: 0; }
+#formats button { border-radius: 0; border-bottom: 2px solid transparent; padding-inline: 11px; }
+#formats [aria-pressed=true] { border-color: var(--sapin); box-shadow: none; background: transparent; }
+#schema {
+  --fil: #657e74;
+  --trait: 1.5px solid var(--fil);
+  background-color: white;
+  background-image: radial-gradient(circle, #dfe9df .8px, transparent .95px);
+  background-size: 17px 17px;
+  padding: 24px;
+  border: 1px solid var(--bord);
+  border-radius: 14px;
+  font-size: 14px;
+}
+.trajet, .embranchement, .sortie, .voie, .borne, .porte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.trajet { --noeud: 205px; }
+.trajet .tache {
+  width: min(100%, var(--noeud));
+  padding: 10px;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 74px;
+  background: #f1f7f1;
+  border: 1.5px solid #568478;
+  border-radius: 12px;
+  box-shadow: 0 2px 0 #17463810;
+  scroll-margin-block: 12px 32px;
+}
+.trajet .tache:hover { background: #dcede3; border-color: var(--sapin); }
+.tache strong { font-weight: 600; }
+.tache span { color: #46645c; font-size: 12px; font-weight: 400; }
+.borne { gap: 6px; font-weight: 600; min-width: 62px; }
+.rond, .rectangle, .losange { display: inline-block; background: white; color: var(--sapin); }
+.rond { width: 29px; height: 29px; border: 1.5px solid; border-radius: 50%; }
+.fin-flux { border-width: 4px; }
+.porte { gap: 9px; font-weight: 600; text-align: center; }
+.losange {
+  width: 32px;
+  height: 32px;
+  margin: 7px;
+  transform: rotate(45deg);
+  background: #fff6df;
+  border: 1.5px solid #a77837;
+  position: relative;
+}
+.losange::before, .losange::after {
+  position: absolute;
+  content: "";
+  left: 20%;
+  top: calc(50% - 1px);
+  width: 60%;
+  height: 2px;
+  background: var(--ambre);
+}
+.losange::after { transform: rotate(90deg); }
+.hors-vue { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+.liaison { height: 32px; width: 0; border-left: var(--trait); position: relative; flex: none; }
+.liaison::after, .voie::after {
+  content: "";
+  position: absolute;
+  width: 0;
+  height: 0;
+  bottom: 0;
+  left: -5px;
+  border: 4.25px solid transparent;
+  border-bottom: 0;
+  border-top: 8px solid var(--fil);
+}
+.embranchement { width: min(100%, 810px); }
+.voies {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  position: relative;
+  margin-top: 20px;
+}
+.voies::before {
+  position: absolute;
+  content: "";
+  top: -20px;
+  left: 50%;
+  height: 20px;
+  border-left: var(--trait);
+}
+.voie { flex: 1 1 0; min-width: 0; position: relative; padding: 15px 7px 0; }
+.voie::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  border-block: var(--trait);
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.voie:first-child::before { left: 50%; width: 50%; }
+.voie:last-child::before { width: 50%; }
+.voie::after { top: 0; left: 50%; border: 0; border-left: var(--trait); height: 15px; }
+.condition { padding: 1px 9px; color: #704510; background: #fff5e3; border-radius: 7px; font-size: 13px; }
+.voie .liaison { height: 23px; }
+.raccord { flex: 1 1 22px; border-left: var(--trait); }
+.sortie { width: min(100%, 440px); }
+.sortie .voie::before { border-bottom: 0; }
+.sortie .voie:last-child .borne, .sortie .voie:last-child .rond { color: var(--ambre); }
+.legende { display: flex; gap: 10px 24px; align-items: center; flex-wrap: wrap; color: var(--secondaire); margin-top: 14px; font-size: 13px; }
+.legende span { display: inline-flex; align-items: center; gap: 7px; }
+.legende i { width: 16px; height: 16px; }
+.legende .rectangle { width: 22px; border: 1px solid #568478; border-radius: 4px; background: #f1f7f1; }
+.legende .losange { margin: 0 4px; }
+.legende .fin-flux { border-width: 3px; }
+#aide .lire-bpmn { margin-top: 8px; max-width: 72ch; }
+#aide .lire-bpmn p { margin-top: 0; }
+#schema:has(.transcription) { background: white; }
+.transcription, #schema .conclusion { max-width: 78ch; margin: auto; }
+#schema .intro { max-width: 78ch; margin: 0 auto 14px; }
+.transcription { padding-left: 21px; }
+.transcription li { margin-bottom: 18px; padding-left: 6px; }
+.transcription li::marker { color: var(--sapin); font-weight: 600; }
+#aide .transcription p { margin: 4px 0; }
+#aide .transcription .passage { color: var(--sapin); font-size: 14px; }
+.alternative { border-left: 2px solid #d2e5d7; padding-left: 16px; margin-top: 12px; }
+.alternative > b { display: block; margin-bottom: 6px; color: var(--ambre); }
+#etape h2 { margin-block: 10px; }
+#etape dl { margin: 18px 0; align-items: baseline; }
+#etape dt { font-size: 13px; font-weight: 600; color: var(--secondaire); }
+#etape dd { font-weight: 500; }
+#etape small { margin-right: 24px; }
+#etape code { display: block; border-radius: 8px; background: var(--pale); padding: 12px; }
+@media (min-width: 981px) {
+  .trajet.simple { flex-direction: row; justify-content: center; padding-block: 8px; }
+  .simple > .liaison { width: clamp(23px, 3vw, 50px); height: 0; border: 0; border-top: var(--trait); }
+  .simple > .liaison::after { transform: rotate(-90deg); left: auto; bottom: -3px; right: 0; }
+  .simple > .borne, .simple .porte { position: relative; }
+  .simple > .borne span, .simple .porte span { position: absolute; top: calc(100% + 9px); white-space: nowrap; }
+  .simple > .tache { min-width: 0; max-width: 178px; min-height: 98px; padding: 8px; }
+  .simple .sortie { flex-direction: row; width: 255px; flex: none; margin-right: 8px; }
+  .simple .voies { flex-direction: column; gap: 28px; margin: 0 0 0 28px; width: auto; }
+  .simple .voies::before { top: 50%; left: -28px; width: 28px; height: 0; border: 0; border-top: var(--trait); }
+  .simple .voie { flex: none; flex-direction: row; padding: 0 0 0 14px; height: 32px; }
+  .simple .voie::before { border: 0; border-left: var(--trait); width: 14px; height: 30px; left: 0; }
+  .simple .voie:first-child::before { top: 50%; border-top: var(--trait); }
+  .simple .voie:last-child::before { top: auto; bottom: 50%; border-bottom: var(--trait); }
+  .simple .voie::after { display: none; }
+  .simple .condition { width: 42px; text-align: center; }
+  .simple .voie .liaison { width: 22px; height: 0; border: 0; border-top: var(--trait); }
+  .simple .voie .liaison::after { transform: rotate(-90deg); bottom: -3px; left: auto; right: 0; }
+  .simple .voie .borne { flex-direction: row; white-space: nowrap; }
+  .simple .borne .rond { flex: none; }
+}
+@media (max-width: 980px) {
+  .exemple { gap: 20px; padding: 20px; }
+  .guide-corps { width: 94%; }
+  .trajet.simple { --noeud: 270px; }
+}
+@media (max-width: 770px) {
+  .guide-haut .large { min-height: 58px; }
+  .guide-haut .quitter { font-size: 13px; padding: 6px; gap: 4px; }
+  .nom-guide { font-size: 19px; gap: 6px; }
+  .nom-guide img { width: 27px; }
+  .guide-corps { padding-top: 20px; }
+  .exemple { grid-template-columns: 1fr; padding: 18px; gap: 12px; }
+  .recu { padding: 14px; min-width: 0; }
+  .choix-guide { width: 100%; }
+  .choix-guide button { flex: 1; padding-inline: 5px; }
+  #formats button { padding-inline: 5px; }
+  .explication summary, .lire-bpmn summary { font-size: 15px; }
+  #schema { padding: 20px 9px; }
+  .ligne-guide { gap: 10px; }
+  #aide .plan-guide { margin-top: 24px; }
+  .voie { padding-inline: 3px; }
+  .tache span { overflow-wrap: anywhere; }
+  #schema .transcription { padding-right: 7px; overflow-wrap: anywhere; }
+  .alternative { padding-left: 8px; }
+}
+@media (max-width: 560px) {
+  .voie .tache { min-width: 0; padding-inline: 4px; font-size: 13px; }
+  .condition { padding-inline: 6px; }
+  #etape dl { display: block; }
+  #etape dt { margin-top: 8px; }
+  #etape dd { text-align: left; }
+}
+@media (max-width: 380px) {
+  .nom-guide img { display: none; }
+  .exemple { padding: 14px 10px; }
+  .recu { padding: 12px 9px; }
+  .choix-guide button { font-size: 13px; }
+  .trajet .tache { font-size: 13px; overflow-wrap: anywhere; padding: 9px 3px; }
+}

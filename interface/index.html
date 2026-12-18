@@ -6,7 +6,9 @@
   <title>Boîte de réception · Hôtel Les Mélèzes</title>
   <link rel="icon" href="/sapin.svg">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/guide.css">
   <script type="module" src="/session.js"></script>
+  <script type="module" src="/guide.js"></script>
 </head>
 <body>
   <svg class="symboles" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -25,7 +27,7 @@
         <div>Les Mélèzes<small>Hôtel · Champéry</small></div>
       </div>
       <nav aria-label="Outils">
-        <button class="discret" id="guide" aria-label="Le parcours"><svg><use href="#livre"/></svg><span>Le parcours</span></button>
+        <button class="discret" id="guide" aria-haspopup="dialog" aria-label="Le parcours"><svg><use href="#livre"/></svg><span>Le parcours</span></button>
         <button id="reglages"><svg><use href="#saisie"/></svg><span>Clé OpenAI</span></button>
       </nav>
     </div>
@@ -90,16 +92,109 @@
     </form>
   </dialog>
   <dialog id="aide" aria-labelledby="titre-aide">
-    <button class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
-    <h2 id="titre-aide">Le parcours d’un PDF</h2>
-    <p>Le navigateur affiche la liste. Le serveur Python de cet ordinateur traite chaque pièce séparément.</p>
-    <ol>
-      <li><strong>Ouvrir le document</strong> · <code>lecture.py</code><p>La bibliothèque pypdfium2 récupère le texte des pages. « Lire localement » montre ce texte et cherche un QR sans contacter OpenAI.</p></li>
-      <li><strong>Trier</strong> · <code>modele.py</code><p>Decisions reçoit le texte. Vous choisissez le type en cas de doute, si le score est inférieur à 80 % ou si la page ne contient aucun texte lisible.</p></li>
-      <li><strong>Lire la pièce</strong> · <code>pipeline.py</code><p>Pour une facture, zxing-cpp décode d’abord le QR sur votre ordinateur. Pour une facture ou une offre, Responses reçoit le PDF et renvoie les champs demandés dans un format imposé. Pour les autres courriers, le traitement s’arrête après le tri.</p></li>
-      <li><strong>Vérifier</strong> · <code>controle.py</code><p>Le montant du QR doit égaler le TTC au centime. La somme HT + TVA tolère un arrondi de 0.02 CHF. Pour une offre, chaque ligne doit avoir une désignation, une quantité et un prix.</p></li>
-    </ol>
-    <p class="note">Le serveur local <code>app.py</code> renvoie une fiche au tableau. Les appels distants utilisent gpt-6-luna.</p>
+    <div class="guide-haut">
+      <div class="large">
+        <div class="nom-guide"><img src="/sapin.svg" width="36" height="36" alt="">Les Mélèzes</div>
+        <button class="quitter discret" autofocus>Retour à la boîte<svg aria-hidden="true"><use href="#fermer"/></svg></button>
+      </div>
+    </div>
+    <div class="large guide-corps">
+      <div class="ligne-guide">
+        <h2 id="titre-aide">Le parcours d’un PDF</h2>
+        <div class="choix-guide" id="niveaux" role="group" aria-label="Niveau d’explication">
+          <button data-id="debutant" aria-pressed="true">Débutant</button>
+          <button data-id="moyen" aria-pressed="false">Moyen</button>
+          <button data-id="expert" aria-pressed="false">Expert</button>
+        </div>
+      </div>
+      <section class="exemple" aria-label="Cas de la menuiserie">
+        <div class="explication" aria-live="polite">
+          <article data-lecon="debutant">
+            <h3>Pourquoi vérifier la facture 05 ?</h3>
+            <p>Sur la facture d’origine, la menuiserie demande 2 954.35 CHF, toutes taxes comprises (TTC). Le code QR de paiement indique 2 932.65 CHF. Quel montant faut-il payer ?</p>
+            <p>Le programme relève l’écart. La réception vérifie alors la facture avec le fournisseur. Essayez de changer le montant du QR pour voir quand l’alerte disparaît.</p>
+            <details><summary>Que fait chaque bouton ?</summary>
+              <p><strong>Choisir des fichiers</strong> ou <strong>Ajouter</strong> place la pièce en attente. <strong>Lire localement</strong> affiche le texte et le QR sur cet ordinateur, sans clé. La pièce reste à classer.</p>
+              <p><strong>Traiter ce PDF</strong> lance le classement et la création d’une fiche. Le tableau distingue les pièces « OK » de celles « À vérifier ». Aucun paiement ne part de l’application.</p>
+            </details>
+          </article>
+          <article data-lecon="moyen" hidden>
+            <h3>Qui lit quoi dans la facture ?</h3>
+            <p>Python lit le texte sur votre ordinateur. Le modèle GPT-6 Luna reçoit ce texte par <strong>Decisions</strong> et choisit un type. Un score de 97 % pour « Facture » concerne uniquement ce choix. Il ne garantit pas que le montant est juste.</p>
+            <p>Python décode ensuite le QR. Pour lire le total imprimé, <strong>Responses</strong> reçoit le PDF original. Python compare les deux montants obtenus séparément.</p>
+            <details><summary>Modèle, API et clé, quelle différence ?</summary>
+              <p>Le modèle de langage (LLM) interprète le contenu. Une API permet au programme de lui adresser une demande. Ici, le même modèle répond à une question à choix limité puis remplit une fiche pour les factures et les offres.</p>
+              <p>La clé autorise les appels sur votre compte. Ses droits délimitent les opérations permises. Les deux appels peuvent consommer des crédits. L’onglet garde la clé en mémoire et la transmet au serveur local à chaque demande de traitement.</p>
+              <p>Notre application fixe le seuil de tri à 80 %. En dessous, si le type est incertain ou si le texte manque, la réception choisit le type. Le lot continue avec les autres pièces. Après confirmation, Python reprend cette pièce sans redemander le type au modèle.</p>
+            </details>
+          </article>
+          <article data-lecon="expert" hidden>
+            <h3>Comment Python calcule le statut</h3>
+            <p>Dans <code>pipeline.py</code>, <code>traiter()</code> sépare les données du QR et de la facture. Dans <code>controle.py</code>, <code>verifier_facture()</code> compare les montants avec <code>Decimal</code> pour conserver les centimes exacts.</p>
+            <p>Le hors taxe de 2 733.00 CHF et la TVA de 221.37 CHF donnent 2 954.37 CHF. L’écart avec le TTC atteint exactement la tolérance de 0.02 CHF. Pour le QR, un seul centime déclenche l’alerte.</p>
+            <details><summary>Voir les données et les règles d’erreur</summary>
+              <p>Extrait simplifié des données du 05 avant le contrôle.</p>
+              <pre><code>{
+  "qr": {"montant": "2932.65", "devise": "CHF"},
+  "facture": {"numero": "MB-1207", "ttc": "2954.35"}
+}</code></pre>
+              <p>Le schéma JSON impose les champs et leur format. Une valeur peut rester fausse ou absente. Une anomalie produit une fiche à vérifier. Un refus d’extraction (422) laisse passer la pièce suivante. Une erreur d’accès, de quota ou de service suspend le lot.</p>
+            </details>
+          </article>
+        </div>
+        <div class="recu">
+          <div class="entete-recu"><strong>Menuiserie Berthoud &amp; Fils SA</strong><span>MB-1207</span></div>
+          <label for="cas">Simuler le montant du QR</label>
+          <select id="cas">
+            <option value="original">Facture 05 · QR d’origine</option>
+            <option value="identique">QR identique au TTC</option>
+            <option value="centime">QR inférieur d’un centime</option>
+            <option value="absent">QR sans montant</option>
+          </select>
+          <dl class="sommes">
+            <div><dt>Total TTC imprimé</dt><dd>2 954.35 CHF</dd></div>
+            <div><dt>Montant du QR</dt><dd id="qr-exemple"></dd></div>
+          </dl>
+          <div id="verdict" role="status"></div>
+          <small>Exemple indépendant de vos PDF, sans appel à OpenAI.</small>
+        </div>
+      </section>
+      <section class="plan-guide" aria-labelledby="titre-schema">
+        <div class="ligne-guide">
+          <h3 id="titre-schema">Le processus en BPMN</h3>
+          <div class="choix-guide" id="scenarios" role="group" aria-label="Processus à observer">
+            <button data-id="manuel" aria-pressed="false">Sans IA</button>
+            <button data-id="assiste" aria-pressed="true">Avec IA</button>
+            <button data-id="technique" aria-pressed="false">Technique</button>
+          </div>
+        </div>
+        <div class="ligne-guide commandes-guide">
+          <p id="contexte" aria-live="polite"></p>
+          <div class="choix-guide" id="formats" role="group" aria-label="Format du schéma">
+            <button data-id="simple" aria-pressed="true">Simplifié</button>
+            <button data-id="detail" aria-pressed="false">Détaillé</button>
+            <button data-id="texte" aria-pressed="false">Texte</button>
+          </div>
+        </div>
+        <div id="schema"></div>
+        <div class="legende" id="legende">
+          <span><i class="rond"></i>Début</span><span><i class="rectangle"></i>Activité</span>
+          <span><i class="losange"></i>Choix ou réunion des chemins</span><span><i class="rond fin-flux"></i>Fin</span>
+        </div>
+        <details class="lire-bpmn"><summary>Comment lire un schéma BPMN ?</summary>
+          <p>BPMN est une notation pour représenter un processus. Suivez les flèches à partir du cercle fin. Chaque rectangle indique une tâche et son responsable. Au losange marqué d’une croix, suivez une seule branche selon la réponse. Un second losange peut réunir les chemins. Un cercle épais termine le parcours.</p>
+          <p>Les activités d’appel à OpenAI représentent les demandes du programme à un service externe. Changer de vue ne lance aucun traitement.</p>
+        </details>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="etape" aria-labelledby="nom-etape">
+    <button class="icone quitter" aria-label="Fermer l’étape" autofocus><svg><use href="#fermer"/></svg></button>
+    <small id="acteur"></small>
+    <h2 id="nom-etape"></h2>
+    <p id="geste"></p>
+    <dl><dt>Entrée</dt><dd id="avant"></dd><dt>Résultat</dt><dd id="apres"></dd></dl>
+    <code id="source"></code>
   </dialog>
   <dialog id="confirmation" aria-labelledby="titre-vider">
     <h2 id="titre-vider">Vider la liste ?</h2>

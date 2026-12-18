@@ -28,6 +28,16 @@ Ouvrez [la boîte de réception](http://localhost:8000). Si le port est déjà o
 
 La liste et les fiches restent dans l’onglet. Actualiser la page les efface et retire la clé. Le bouton **Clé en mémoire** permet aussi de l’oublier. Ce serveur est destiné à une démonstration locale avec les PDF fictifs de l’exercice.
 
+## Explorer le parcours sans clé
+
+Dans la boîte de réception, ouvrez **Le parcours** ou accédez au [guide sur le serveur local](http://localhost:8000/#parcours). Le guide utilise un exemple fixe de la facture 05. Il ne lit pas les pièces de votre séance. Fermez-le avec **Retour à la boîte** ou la touche Échap pour retrouver la fiche sélectionnée.
+
+1. En **Débutant**, faites coïncider le montant du QR et le total imprimé, puis introduisez un écart d’un centime. Observez le statut.
+2. En **Moyen**, comparez **Sans IA** et **Avec IA**. Le premier schéma illustre le travail manuel de la réception. Dans la boîte, **Lire localement** se limite à afficher le texte et le QR.
+3. En **Expert**, suivez la branche **Facture** du schéma **Technique**. Ouvrez chaque activité pour retrouver les données reçues, le résultat et la fonction appelée.
+
+Les trois processus existent en version simplifiée, détaillée ou en texte. Pour corriger une explication, consultez `interface/index.html` pour les trois niveaux et `interface/processus.js` pour les étapes des schémas.
+
 ## Suivre le traitement dans le code
 
 | Étape | Fichier | Résultat |

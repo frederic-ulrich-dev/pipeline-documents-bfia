@@ -49,6 +49,18 @@ class ServeurTest(unittest.TestCase):
         for route in ("/README.md", "/app.py", "/../tests", "/.git/HEAD", "/%2e%2e/app.py"):
             self.assertEqual(self.requete(route, methode="GET")[0], 404)
 
+    def test_guide_accessible_sans_document_ni_cle(self):
+        with patch("app.Modele") as modele:
+            statut, page = self.requete("/", methode="GET")
+            self.assertEqual(statut, 200)
+            for repere in ("Débutant", "Moyen", "Expert", "Sans IA", "Avec IA",
+                           "Technique", "Simplifié", "Détaillé", "Texte", "BPMN"):
+                self.assertIn(repere, page.decode(), repere)
+            for chemin in ("/guide.css", "/guide.js", "/bpmn.js", "/processus.js"):
+                self.assertEqual(self.requete(chemin, methode="GET")[0], 200, chemin)
+            self.assertEqual(self.requete("/interface/guide.js", methode="GET")[0], 404)
+            modele.assert_not_called()
+
     def test_import_archive_limite_aux_pdf(self):
         def importer(noms):
             tampon = io.BytesIO()

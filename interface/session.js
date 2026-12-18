@@ -216,7 +216,6 @@ entree.onchange = () => {
   importer(fichiers)
 }
 id("reglages").onclick = () => regler()
-id("guide").onclick = () => id("aide").showModal()
 id("lancer").onclick = () => demander(enAttente())
 id("tous").onclick = () => { filtre = false; afficher() }
 id("filtre").onclick = () => { filtre = true; afficher() }

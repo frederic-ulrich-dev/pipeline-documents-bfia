@@ -20,6 +20,10 @@ RESSOURCES = {
     "/style.css": ("style.css", "text/css"),
     "/session.js": ("session.js", "text/javascript"),
     "/fiche.js": ("fiche.js", "text/javascript"),
+    "/guide.css": ("guide.css", "text/css"),
+    "/guide.js": ("guide.js", "text/javascript"),
+    "/processus.js": ("processus.js", "text/javascript"),
+    "/bpmn.js": ("bpmn.js", "text/javascript"),
     "/alpes.svg": ("alpes.svg", "image/svg+xml"),
     "/sapin.svg": ("sapin.svg", "image/svg+xml"),
 }

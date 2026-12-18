@@ -35,6 +35,27 @@ La page permet d’ouvrir des PDF ou le ZIP du cours, d’inspecter le texte et 
 - Après relecture, contrôle de cohérence HT + TVA avec une tolérance d’arrondi de 0.02 CHF. La comparaison QR et TTC reste stricte.
 - Les doublons ne bloquent plus le ZIP. Un lot masqué par le filtre ne peut pas être lancé. Une panne suspend les appels, tandis qu’un refus limité à une pièce laisse passer la suivante. Scénarios rejoués après correction.
 
+### Essai du lot
+
+Lors de l’essai en séance sur les huit PDF, six pièces ont obtenu le statut « OK ». Les deux autres appellent une vérification, le 04 pour son QR sans montant et le 05 pour l’écart de 21.70 CHF. Le statut mesure les contrôles prévus par le programme. La qualité de chaque champ reste à mesurer.
+
+### Guide du parcours
+
+Objectif pédagogique, suivre la même facture du point de vue de la réception, du traitement assisté et du code. Conserver la boîte de réception dans son onglet pendant la lecture du guide.
+
+1. Tester l’ouverture, les ressources locales et l’absence d’appel aux API.
+2. Proposer trois niveaux de lecture et une comparaison des montants sur une copie fictive du 05.
+3. Décrire le travail manuel, le traitement assisté et les échanges techniques. Afficher chaque processus en schéma simplifié, en BPMN détaillé ou en texte.
+4. Vérifier les parcours au clavier et sur écran étroit, le retour à la fiche initiale et les contrôles du lot.
+
+### Résultat du guide
+
+Le bouton « Le parcours » ouvre le guide dans la page et le lien `/#parcours` ouvre directement cet écran. Les trois niveaux s’appuient sur un exemple fixe de la facture de menuiserie. Changer le montant du QR dans l’exemple ne modifie aucune pièce. Le scénario sans IA représente le travail de la réception hors application. Le seuil de 80 % est un choix du programme.
+
+- 29 tests Python réussis avec l’archive du cours. Les ressources du guide sont accessibles sans clé. Le tri et l’extraction ont été simulés pour ces vérifications.
+- Dans Chrome, contrôle des trois niveaux, des six schémas et de leurs versions texte, des quatre montants ou situations du QR et du retour à la boîte. Les changements de vue conservent la séance et ne déclenchent aucun envoi.
+- Après relecture, les deux montants sont alignés sur des lignes distinctes et les branches restent verticales sur mobile. Le diagramme distingue le texte absent, le type incertain et la confirmation manuelle. Vérifications de 320 à 1 440 pixels, puis nouvel essai du lot, des erreurs et de la reprise.
+
 ### Suite
 
-Essayer d’abord le 01 dans le navigateur avec une clé personnelle saisie dans l’application. Le fonctionnement réel des deux API, les champs extraits et le seuil de tri restent à confirmer sur le lot. La demande de fusion reste en brouillon. Aucun des deux bonus n’est inclus.
+Faire relire le guide par l’équipe. La demande de fusion reste en brouillon. Les deux bonus restent séparés.
