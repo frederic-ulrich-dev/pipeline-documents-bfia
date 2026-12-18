@@ -148,7 +148,8 @@ def verifier_references(references):
     return references
 
 
-def charger_references(chemin=REFERENCES):
+def charger_references(chemin=None):
+    chemin = chemin or REFERENCES
     try:
         references = json.loads(Path(chemin).read_text(encoding="utf-8"))
     except (OSError, ValueError) as erreur:
@@ -161,7 +162,7 @@ def appels_prevus(nature):
     return 2 if nature in ("facture", "offre") else 1
 
 
-def plan(chemin=REFERENCES):
+def plan(chemin=None):
     """Ce que la page doit savoir avant de lancer : documents, empreintes, coût, références prêtes."""
     try:
         references = charger_references(chemin)
@@ -310,7 +311,7 @@ def bilan_stabilite(fichier, fiches):
         "identiques": signatures.most_common(1)[0][1] if signatures else 0,
         "champs": champs,
         "variables": [c["champ"] for c in champs if c["identiques"] < total],
-        "confiance": {"min": min(confiances), "max": max(confiances)} if confiances else None,
+        "confiance": {"min": round(min(confiances), 4), "max": round(max(confiances), 4)} if confiances else None,
     }
 
 
@@ -328,7 +329,7 @@ def verifier_lot(corps, references):
         raise ReferenceInvalide("Chaque lecture doit être une fiche ou une erreur.")
 
 
-def bilan(corps, chemin=REFERENCES):
+def bilan(corps, chemin=None):
     references = charger_references(chemin)
     manquants = a_remplir(references["documents"])
     if manquants:
