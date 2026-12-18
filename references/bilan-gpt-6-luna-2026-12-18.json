@@ -1,0 +1,424 @@
+{
+  "modele": "gpt-6-luna",
+  "justesse": {
+    "documents": [
+      {
+        "fichier": "05-facture-menuiserie.pdf",
+        "erreur": null,
+        "champs": [
+          {
+            "champ": "type",
+            "attendu": "facture",
+            "obtenu": "facture",
+            "juste": true
+          },
+          {
+            "champ": "statut",
+            "attendu": "à vérifier",
+            "obtenu": "à vérifier",
+            "juste": true
+          },
+          {
+            "champ": "qr.montant",
+            "attendu": "2932.65",
+            "obtenu": "2932.65",
+            "juste": true
+          },
+          {
+            "champ": "facture.fournisseur",
+            "attendu": "Menuiserie Berthoud & Fils SA",
+            "obtenu": "Menuiserie Berthoud & Fils SA",
+            "juste": true
+          },
+          {
+            "champ": "facture.date",
+            "attendu": "2026-12-07",
+            "obtenu": "2026-12-07",
+            "juste": true
+          },
+          {
+            "champ": "facture.numero",
+            "attendu": "MB-1207",
+            "obtenu": "MB-1207",
+            "juste": true
+          },
+          {
+            "champ": "facture.ht",
+            "attendu": "2733.00",
+            "obtenu": "2733.00",
+            "juste": true
+          },
+          {
+            "champ": "facture.tva",
+            "attendu": "221.37",
+            "obtenu": "221.37",
+            "juste": true
+          },
+          {
+            "champ": "facture.ttc",
+            "attendu": "2954.35",
+            "obtenu": "2954.35",
+            "juste": true
+          }
+        ]
+      },
+      {
+        "fichier": "02-facture-blanchisserie.pdf",
+        "erreur": null,
+        "champs": [
+          {
+            "champ": "type",
+            "attendu": "facture",
+            "obtenu": "facture",
+            "juste": true
+          },
+          {
+            "champ": "statut",
+            "attendu": "ok",
+            "obtenu": "ok",
+            "juste": true
+          },
+          {
+            "champ": "qr.montant",
+            "attendu": "3072.20",
+            "obtenu": "3072.20",
+            "juste": true
+          },
+          {
+            "champ": "facture.fournisseur",
+            "attendu": "Blanchisserie du Chablais SA",
+            "obtenu": "Blanchisserie du Chablais SA",
+            "juste": true
+          },
+          {
+            "champ": "facture.date",
+            "attendu": "2026-11-30",
+            "obtenu": "2026-11-30",
+            "juste": true
+          },
+          {
+            "champ": "facture.numero",
+            "attendu": "BC-5530",
+            "obtenu": "BC-5530",
+            "juste": true
+          },
+          {
+            "champ": "facture.ht",
+            "attendu": "2842.00",
+            "obtenu": "2842.00",
+            "juste": true
+          },
+          {
+            "champ": "facture.tva",
+            "attendu": "230.20",
+            "obtenu": "230.20",
+            "juste": true
+          },
+          {
+            "champ": "facture.ttc",
+            "attendu": "3072.20",
+            "obtenu": "3072.20",
+            "juste": true
+          }
+        ]
+      },
+      {
+        "fichier": "06-offre-cuisine.pdf",
+        "erreur": null,
+        "champs": [
+          {
+            "champ": "type",
+            "attendu": "offre",
+            "obtenu": "offre",
+            "juste": true
+          },
+          {
+            "champ": "statut",
+            "attendu": "ok",
+            "obtenu": "ok",
+            "juste": true
+          },
+          {
+            "champ": "offre.fournisseur",
+            "attendu": "Équipements Pro-Cuisine SA",
+            "obtenu": "Équipements Pro-Cuisine SA",
+            "juste": true
+          },
+          {
+            "champ": "offre.date",
+            "attendu": "2026-12-02",
+            "obtenu": "2026-12-02",
+            "juste": true
+          },
+          {
+            "champ": "offre.validite",
+            "attendu": [
+              "2027-01-31",
+              "31.01.2027",
+              "jusqu’au 31.01.2027",
+              "Valable jusqu’au 31.01.2027"
+            ],
+            "obtenu": "31.01.2027",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[1].designation",
+            "attendu": "Lave-vaisselle à capot Hobart AMX",
+            "obtenu": "Lave-vaisselle à capot Hobart AMX",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[1].quantite",
+            "attendu": "1",
+            "obtenu": "1",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[1].prix",
+            "attendu": "8900.00",
+            "obtenu": "8900.00",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[2].designation",
+            "attendu": "Adoucisseur d’eau intégré",
+            "obtenu": "Adoucisseur d’eau intégré",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[2].quantite",
+            "attendu": "1",
+            "obtenu": "1",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[2].prix",
+            "attendu": "1250.00",
+            "obtenu": "1250.00",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[3].designation",
+            "attendu": "Installation et mise en service",
+            "obtenu": "Installation et mise en service",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[3].quantite",
+            "attendu": "1",
+            "obtenu": "1",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[3].prix",
+            "attendu": "680.00",
+            "obtenu": "680.00",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[4].designation",
+            "attendu": "Reprise de l’ancienne machine",
+            "obtenu": "Reprise de l’ancienne machine",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[4].quantite",
+            "attendu": "1",
+            "obtenu": "1",
+            "juste": true
+          },
+          {
+            "champ": "offre.lignes[4].prix",
+            "attendu": "-400.00",
+            "obtenu": "-400.00",
+            "juste": true
+          },
+          {
+            "champ": "offre.nombre_lignes",
+            "attendu": "4",
+            "obtenu": "4",
+            "juste": true
+          }
+        ]
+      }
+    ],
+    "champs": [
+      {
+        "champ": "type",
+        "justes": 3,
+        "total": 3
+      },
+      {
+        "champ": "statut",
+        "justes": 3,
+        "total": 3
+      },
+      {
+        "champ": "qr.montant",
+        "justes": 2,
+        "total": 2
+      },
+      {
+        "champ": "fournisseur",
+        "justes": 3,
+        "total": 3
+      },
+      {
+        "champ": "date",
+        "justes": 3,
+        "total": 3
+      },
+      {
+        "champ": "facture.numero",
+        "justes": 2,
+        "total": 2
+      },
+      {
+        "champ": "facture.ht",
+        "justes": 2,
+        "total": 2
+      },
+      {
+        "champ": "facture.tva",
+        "justes": 2,
+        "total": 2
+      },
+      {
+        "champ": "facture.ttc",
+        "justes": 2,
+        "total": 2
+      },
+      {
+        "champ": "offre.validite",
+        "justes": 1,
+        "total": 1
+      },
+      {
+        "champ": "offre.lignes.designation",
+        "justes": 4,
+        "total": 4
+      },
+      {
+        "champ": "offre.lignes.quantite",
+        "justes": 4,
+        "total": 4
+      },
+      {
+        "champ": "offre.lignes.prix",
+        "justes": 4,
+        "total": 4
+      },
+      {
+        "champ": "offre.nombre_lignes",
+        "justes": 1,
+        "total": 1
+      }
+    ],
+    "justes": 36,
+    "total": 36
+  },
+  "stabilite": {
+    "fichier": "05-facture-menuiserie.pdf",
+    "lectures": 10,
+    "identiques": 10,
+    "champs": [
+      {
+        "champ": "type",
+        "identiques": 10,
+        "variantes": [
+          {
+            "valeur": "facture",
+            "nombre": 10
+          }
+        ]
+      },
+      {
+        "champ": "statut",
+        "identiques": 10,
+        "variantes": [
+          {
+            "valeur": "à vérifier",
+            "nombre": 10
+          }
+        ]
+      },
+      {
+        "champ": "qr.montant",
+        "identiques": 10,
+        "variantes": [
+          {
+            "valeur": "2932.65",
+            "nombre": 10
+          }
+        ]
+      },
+      {
+        "champ": "facture.fournisseur",
+        "identiques": 10,
+        "variantes": [
+          {
+            "valeur": "Menuiserie Berthoud & Fils SA",
+            "nombre": 10
+          }
+        ]
+      },
+      {
+        "champ": "facture.date",
+        "identiques": 10,
+        "variantes": [
+          {
+            "valeur": "2026-12-07",
+            "nombre": 10
+          }
+        ]
+      },
+      {
+        "champ": "facture.numero",
+        "identiques": 10,
+        "variantes": [
+          {
+            "valeur": "MB-1207",
+            "nombre": 10
+          }
+        ]
+      },
+      {
+        "champ": "facture.ht",
+        "identiques": 10,
+        "variantes": [
+          {
+            "valeur": "2733.00",
+            "nombre": 10
+          }
+        ]
+      },
+      {
+        "champ": "facture.tva",
+        "identiques": 10,
+        "variantes": [
+          {
+            "valeur": "221.37",
+            "nombre": 10
+          }
+        ]
+      },
+      {
+        "champ": "facture.ttc",
+        "identiques": 10,
+        "variantes": [
+          {
+            "valeur": "2954.35",
+            "nombre": 10
+          }
+        ]
+      }
+    ],
+    "variables": [],
+    "confiance": {
+      "min": 0.97,
+      "max": 0.97
+    }
+  },
+  "debut": "2026-12-18T22:33:30.293Z",
+  "fin": "2026-12-18T22:35:49.544Z"
+}
