@@ -1,0 +1,50 @@
+{
+  "stabilite": "05-facture-menuiserie.pdf",
+  "documents": {
+    "05-facture-menuiserie.pdf": {
+      "empreinte": "169fd0acff14c489aa9d552fee141101feba26fc571ee2a3a034f4ff6a024f38",
+      "type": "facture",
+      "statut": "À REMPLIR",
+      "qr": {
+        "montant": "À REMPLIR"
+      },
+      "facture": {
+        "fournisseur": "À REMPLIR",
+        "date": "À REMPLIR",
+        "numero": "À REMPLIR",
+        "ht": "À REMPLIR",
+        "tva": "À REMPLIR",
+        "ttc": "À REMPLIR"
+      }
+    },
+    "02-facture-blanchisserie.pdf": {
+      "empreinte": "8cee1003a49a1c7c502d22d9393d2bd54e8fe326106ef903fdda3fcda39addb2",
+      "type": "facture",
+      "statut": "À REMPLIR",
+      "qr": {
+        "montant": "À REMPLIR"
+      },
+      "facture": {
+        "fournisseur": "À REMPLIR",
+        "date": "À REMPLIR",
+        "numero": "À REMPLIR",
+        "ht": "À REMPLIR",
+        "tva": "À REMPLIR",
+        "ttc": "À REMPLIR"
+      }
+    },
+    "06-offre-cuisine.pdf": {
+      "empreinte": "3c8c0fdb36e2af28b29eedc60b1fdd4690aaac198b0a13eb285d403b9af02b73",
+      "type": "offre",
+      "statut": "À REMPLIR",
+      "offre": {
+        "fournisseur": "À REMPLIR",
+        "date": "À REMPLIR",
+        "validite": ["À REMPLIR"],
+        "lignes": [
+          {"designation": "À REMPLIR", "quantite": "À REMPLIR", "prix": "À REMPLIR"}
+        ]
+      }
+    }
+  }
+}
