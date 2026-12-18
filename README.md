@@ -4,9 +4,104 @@ Exercice BFIA, module 2. L’hôtel fictif Les Mélèzes SA reçoit des factures
 
 [Énoncé et PDF dans l’espace de cours](https://bfia-26.polpi-consulting.ch/m2/s10/pipeline)
 
+## Lancer la boîte de réception
+
+Depuis la racine du projet, dans le terminal PowerShell de VS Code avec Python 3.12, préparez une première fois l’environnement du projet.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+À chaque séance, démarrez le serveur local.
+
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
+
+Ouvrez [la boîte de réception](http://localhost:8000). Si le port est déjà occupé, ajoutez `--port 8001` à la commande et ouvrez l’adresse indiquée. Pour arrêter le serveur, utilisez Ctrl+C dans le terminal. Sur macOS et Linux, utilisez `python3` pour créer l’environnement et `.venv/bin/python` pour les commandes suivantes.
+
+1. Importez les PDF ou le ZIP du cours. Limites de la démo locale, 20 documents par lot, 10 pages par PDF, 8 Mo par fichier importé et 24 Mo de PDF par séance.
+2. Choisissez le 01, puis **Lire localement**. Le texte et les champs du QR sont accessibles sans clé. **Ouvrir le PDF** permet de comparer la lecture à l’original.
+3. Choisissez **Traiter ce PDF** pour essayer une seule pièce. La clé personnelle se saisit dans l’application. La validation lance l’appel si la demande vient du bouton de traitement. Chaque appel peut être facturé. Le tri transmet le texte à OpenAI. Seules les factures et les offres transmettent aussi le PDF pour l’extraction.
+4. Lancez les pièces restantes et sélectionnez **À vérifier**. Comparez le QR et le TTC du 05. Si le document est à trier à la main, choisissez son type et validez. La lecture reprend sans second appel de tri.
+
+La liste et les fiches restent dans l’onglet. **Retirer** demande confirmation et laisse le fichier d’origine sur le disque. Actualiser la page efface la séance et la clé. Le bouton **Clé en mémoire** permet aussi de l’oublier. Ce serveur est destiné à une démonstration locale avec les PDF fictifs de l’exercice.
+
+Le montant du QR reste visible pour le contrôle. Dépliez **IBAN et référence du QR** ou **Texte du PDF** pour consulter le détail. Replier ces sections retire le contenu de la page affichée. Le PDF original contient toujours les informations de paiement, y compris quand le programme l’envoie à OpenAI.
+
+## Explorer le parcours sans clé
+
+Dans la boîte de réception, ouvrez **Le parcours** ou accédez au [guide sur le serveur local](http://localhost:8000/#parcours). Le guide utilise un exemple fixe de la facture 05. Il ne lit pas les pièces de votre séance. Fermez-le avec **Retour à la boîte** ou la touche Échap pour retrouver la fiche sélectionnée.
+
+1. En **Débutant**, faites coïncider le montant du QR et le total imprimé, puis introduisez un écart d’un centime. Observez le statut.
+2. En **Moyen**, choisissez **Suivre la facture 05**. À chacun des cinq moments, comparez ce que font la réception, le logiciel et le modèle. Le dernier écran reprend le résultat de votre simulation du QR.
+3. En **Expert**, suivez la branche **Facture** du schéma **Technique · C**. Ouvrez chaque activité pour retrouver les données reçues, le résultat et la fonction appelée.
+
+Dans [la comparaison des processus](http://localhost:8000/#bpmn), choisissez un scénario puis **Simplifié**, **Détaillé** ou **Texte**. Les trois parcours métier partagent 17 repères, toutes branches comprises. Une facture et une offre empruntent des branches différentes.
+
+| Scénario | Travail de la réception | Ce que fait le programme |
+| --- | --- | --- |
+| A · Manuel | Trier, saisir et vérifier les huit PDF avec un lecteur de QR indépendant. | La réception remplit elle-même le tableau. |
+| B · Logiciel sans IA | Choisir le type et saisir les champs. | Lire le texte et le QR, contrôler la saisie et remplir le tableau. |
+| C · Logiciel + IA | Lancer le lot, confirmer les types incertains et examiner les alertes. | Confier le tri et le relevé des champs au modèle. Python décode le QR et calcule le statut. |
+
+A et B servent à la comparaison. C décrit le traitement de la boîte. Le bouton **Lire localement** permet d’essayer uniquement la lecture du texte et du QR sans clé.
+
+Dans **Estimer le temps gagné par la réception**, saisissez au moins deux durées en minutes pour les mêmes huit PDF. Incluez la vérification des alertes. Excluez l’attente pendant laquelle l’équipe est libre de faire autre chose. Les écarts A → B, B → C et A → C indiquent respectivement l’apport du logiciel, celui de l’IA et le gain total. Aucune durée n’est présumée.
+
+Les leçons se trouvent dans `interface/index.html`, les étapes dans `interface/processus.js`, les schémas dans `interface/bpmn.js` et les simulations dans `interface/guide.js`.
+
+## Suivre le traitement dans le code
+
+| Étape | Fichier | Résultat |
+| --- | --- | --- |
+| Import et sélection | `interface/session.js` | Une liste de pièces dans l’onglet. |
+| Réception locale | `app.py` et `lot.py` | Un PDF par requête de traitement. Le ZIP est ouvert en mémoire. |
+| Lecture locale | `lecture.py` | Le PDF d’origine, son texte et, pour une facture, les champs décodés du QR. |
+| Enchaînement | `pipeline.py` | Le tri, la lecture adaptée au type, puis le contrôle. |
+| Appels distants | `modele.py` | Un choix et sa confiance, puis les champs structurés de la facture ou de l’offre. |
+| Vérification | `controle.py` | Le statut et les motifs. Toute différence entre le QR et le TTC est signalée. Seule la comparaison de HT + TVA au TTC tolère un arrondi de deux centimes. |
+| Affichage | `interface/fiche.js` | La ligne du tableau et sa fiche détaillée. |
+
+Le seuil initial de tri est fixé à 80 % dans `modele.py`. En dessous, en cas de choix incertain ou de texte absent, la pièce est à trier à la main.
+
+Pour les bonus, utilisez `Document.ouvrir(nom, contenu_pdf)` puis `traiter(document, modele)` dans `pipeline.py`. Le modèle fournit `trier(texte)`, qui renvoie le type et le score, et `extraire(document, nature)`, qui renvoie les champs. Un second fournisseur peut utiliser `document.texte`. Les contrôles sont communs aux deux parcours.
+
+Exemple de fiche de tri manuel.
+
+```json
+{
+  "fichier": "courrier.pdf",
+  "type": "incertain",
+  "donnees": {},
+  "statut": "à vérifier",
+  "motif": "À trier à la main",
+  "confiance": 0.55,
+  "manuel": false
+}
+```
+
+## Tests locaux
+
+Ces tests n’envoient aucun document à un service distant. Pour inclure les huit PDF réels, indiquez le chemin du ZIP dans `LOT_PDF`. Sans cette variable, le test du lot est ignoré.
+
+```powershell
+$env:LOT_PDF = Join-Path $HOME "Downloads/pipeline-documents.zip"
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Pour tester aussi les embranchements du guide, les rôles et le calcul des durées, lancez `node --test tests/guide.test.mjs` avec Node.js 24. Cette vérification est facultative. L’application fonctionne avec Python et les bibliothèques du projet.
+
 ## Organisation à trois
 
-Prenons dix minutes au lancement pour confirmer la répartition, le langage et le format des données. La proposition ci-dessous donne à chacun un résultat à livrer, des fichiers et un relecteur.
+Frédéric prend le parcours principal en Python. Les deux bonus sont attribués à `johxpp` sur GitHub.
+
+- [Bonus 1 · Tests de justesse et de stabilité (#3)](https://github.com/frederic-ulrich-dev/pipeline-documents-bfia/issues/3)
+- [Bonus 2 · Intégration d’Infomaniak et comparaison avec OpenAI (#4)](https://github.com/frederic-ulrich-dev/pipeline-documents-bfia/issues/4)
+
+<details>
+<summary>Proposition de départ avant le choix de Python</summary>
 
 | Compte GitHub | Partie et premier résultat | Fichiers proposés si nous choisissons Python | Relecteur |
 | --- | --- | --- | --- |
@@ -14,9 +109,9 @@ Prenons dix minutes au lancement pour confirmer la répartition, le langage et l
 | `nannospeed` | Lecture. Décoder le QR d’une facture et produire les champs structurés d’une facture ou d’une offre. | `lecture.py`, `tests/test_lecture.py` | `frederic-ulrich-dev` |
 | `frederic-ulrich-dev` | Intégration. Relier le tri et la lecture au tableau, calculer les statuts et vérifier le parcours complet. | `app.py`, `controle.py`, `tests/test_parcours.py` | `johxpp` |
 
-Frédéric coordonne les changements communs et fusionne les demandes après relecture. Une personne qui a besoin d’un champ supplémentaire ou d’une modification dans le fichier d’un collègue en parle avant de l’éditer. Quand nous modifions le format partagé, la décision et l’exemple correspondant sont mis à jour dans le README avec la demande de fusion.
+</details>
 
-**Proposition technique.** Python permet de tester séparément le tri, la lecture du QR et les contrôles. Une page HTML avec des scripts est aussi une option prévue par l’exercice. Choisissons ensemble avant de créer les fichiers.
+Frédéric coordonne les changements communs et fusionne les demandes après relecture. Une personne qui a besoin d’un champ supplémentaire ou d’une modification dans le fichier d’un collègue en parle avant de l’éditer. Quand nous modifions le format partagé, la décision et l’exemple correspondant sont mis à jour dans le README avec la demande de fusion.
 
 ## Ouvrir le même dépôt dans Claude Code
 
@@ -72,7 +167,7 @@ Après avoir relu et enregistré vos changements dans un commit, `git push -u or
 | Extraire les champs | Après la lecture du QR pour une facture, envoyer le PDF original à `POST /v1/responses` comme `input_file` avec `gpt-6-luna`. Un schéma JSON fixe les champs en sortie. Pour une facture, extraire le fournisseur, la date, le numéro, le HT, la TVA et le TTC. Pour une offre, extraire le fournisseur, la date, la validité et les lignes avec désignation, quantité et prix (OpenAI, s. d.-b, s. d.-c, s. d.-d). |
 | Contrôler et afficher | Créer une fiche par PDF. Le programme vérifie les champs attendus et compare le montant du QR au total TTC quand les deux sont présents. Il affiche `ok` ou `à vérifier` et le motif du contrôle à faire. |
 
-## Format partagé proposé
+## Format partagé
 
 | Échange | Données |
 | --- | --- |
@@ -82,7 +177,7 @@ Après avoir relu et enregistré vos changements dans un commit, `git push -u or
 
 Les valeurs manquantes restent `null`. Représentez un montant par une chaîne décimale uniforme, par exemple `"1250.00"`, puis comparez les montants dans le programme avec un type décimal. Un montant QR absent est distinct de zéro. Une information requise absente ou un montant qui diffère déclenche `à vérifier`. La date peut être transmise au format `AAAA-MM-JJ` quand elle est connue.
 
-Pour débloquer le travail en parallèle, convenons d’abord d’un exemple de fiche et d’une réponse simulée par type. Chacun peut vérifier sa partie avec ces exemples dans sa session, puis nous remplaçons les réponses simulées par les appels réels lors de l’intégration. Pour les essais réels, chacun utilise sa propre clé dans son environnement local. Gardez cette clé hors du code, de Git et des conversations. Le lot du cours se télécharge dans un dossier local d’essai.
+Les réponses simulées servent aux tests automatisés. Pour les essais réels, chacun utilise sa propre clé dans l’interface locale. Gardez cette clé hors du code, de Git et des conversations. Le lot du cours se télécharge dans un dossier local d’essai.
 
 ## Vérifier le résultat
 

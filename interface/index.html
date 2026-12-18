@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="fr-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boîte de réception · Hôtel Les Mélèzes</title>
+  <link rel="icon" href="/sapin.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/guide.css">
+  <script type="module" src="/session.js"></script>
+  <script type="module" src="/guide.js"></script>
+</head>
+<body>
+  <svg class="symboles" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="livre" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="verrou" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="saisie" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="m12 11 9-9m-4 4 3 3m-6 0 2 2"/></symbol>
+    <symbol id="ajout" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="import" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 14v5q0 2 2 2h14q2 0 2-2v-5"/></symbol>
+    <symbol id="fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="piece" viewBox="0 0 24 24"><path d="M14 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V8zM14 2v6h6M8 13h8m-8 4h5"/></symbol>
+    <symbol id="ouvrir" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3 10 14M9 5H4v15h15v-5"/></symbol>
+    <symbol id="personne" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></symbol>
+    <symbol id="modele" viewBox="0 0 24 24"><circle cx="6" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="12" r="3"/><path d="m9 6 6 4m0 4-6 4M6 8v8"/></symbol>
+    <symbol id="machine" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+  </svg>
+  <header>
+    <div class="large bande">
+      <div class="identite"><img src="/sapin.svg" alt="" width="46" height="46">
+        <div>Les Mélèzes<small>Hôtel · Champéry</small></div>
+      </div>
+      <nav aria-label="Outils">
+        <button class="discret" id="guide" aria-haspopup="dialog" aria-label="Le parcours"><svg><use href="#livre"/></svg><span>Le parcours</span></button>
+        <button id="reglages"><svg><use href="#saisie"/></svg><span>Clé OpenAI</span></button>
+      </nav>
+    </div>
+  </header>
+  <main class="large">
+    <div class="titre">
+      <h1>Boîte de réception</h1>
+      <div id="actions" hidden>
+        <button id="ajouter"><svg><use href="#ajout"/></svg>Ajouter</button>
+        <button class="primaire" id="lancer">Traiter</button>
+      </div>
+    </div>
+    <input id="fichiers" type="file" multiple accept=".pdf,.zip" hidden>
+    <p id="message" role="status" aria-live="polite"></p>
+    <div id="accueil">
+      <section class="paysage" aria-labelledby="depot">
+        <div>
+          <h2 id="depot">Déposez vos documents ici</h2>
+          <p>Glissez vos PDF ou l’archive ZIP de l’exercice. <br>Vous pourrez les consulter avant de lancer le tri.</p>
+          <button id="choisir" class="primaire"><svg><use href="#import"/></svg>Choisir des fichiers</button>
+          <small>20 PDF au maximum · 8 Mo par fichier</small>
+        </div>
+      </section>
+      <section class="etapes" aria-label="Les étapes du traitement">
+        <article><b>01</b><div><h3>Trier</h3><p>Le texte permet de reconnaître une facture, une offre ou un autre courrier.</p></div></article>
+        <article><b>02</b><div><h3>Lire</h3><p>Le programme décode le QR de la facture. Le modèle extrait les champs du PDF.</p></div></article>
+        <article><b>03</b><div><h3>Contrôler</h3><p>Python compare les montants et signale les informations à vérifier.</p></div></article>
+      </section>
+    </div>
+    <section id="bureau" hidden aria-label="Documents importés">
+      <div class="registre">
+        <div class="outils">
+          <div class="filtres" aria-label="Filtrer les documents">
+            <button id="tous" aria-pressed="true">Tous</button>
+            <button id="filtre" aria-pressed="false">À vérifier</button>
+          </div>
+          <button id="vider" class="discret">Vider la liste</button>
+        </div>
+        <table class="documents" aria-label="Pièces reçues">
+          <thead><tr><th>Document</th><th>Type</th><th>TTC (CHF)</th><th>Statut</th></tr></thead>
+          <tbody id="liste"></tbody>
+        </table>
+        <p id="vide" hidden>Aucune pièce à vérifier.</p>
+      </div>
+      <aside id="fiche" aria-label="Fiche du document"></aside>
+    </section>
+    <footer><svg><use href="#verrou"/></svg><span>Les fichiers restent sur cet ordinateur jusqu’au lancement du traitement. L’onglet garde la clé en mémoire jusqu’à son actualisation ou sa fermeture.</span></footer>
+  </main>
+  <dialog id="acces" aria-labelledby="titre-cle">
+    <form id="configuration" autocomplete="off">
+      <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
+      <h2 id="titre-cle">Clé OpenAI</h2>
+      <p id="but"></p>
+      <p>Le tri envoie le texte à OpenAI. Pour les factures et les offres, l’extraction envoie aussi le PDF. Ces appels peuvent être facturés sur votre compte.</p>
+      <label for="cle">Clé personnelle</label>
+      <input type="password" id="cle" placeholder="Coller la clé ici" autocomplete="off" required minlength="8" maxlength="512" spellcheck="false">
+      <small id="avis-cle" role="status">La clé reste en mémoire pour cette séance.</small>
+      <div class="fin">
+        <button type="button" class="discret" id="oublier" hidden>Oublier la clé</button>
+        <button class="primaire" type="submit">Valider</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="aide" aria-labelledby="titre-aide">
+    <div class="guide-haut">
+      <div class="large">
+        <div class="nom-guide"><img src="/sapin.svg" width="36" height="36" alt="">Les Mélèzes</div>
+        <button class="quitter discret" autofocus>Retour à la boîte<svg aria-hidden="true"><use href="#fermer"/></svg></button>
+      </div>
+    </div>
+    <div class="large guide-corps">
+      <div class="ligne-guide">
+        <h2 id="titre-aide">Le parcours d’un PDF</h2>
+        <div class="choix-guide" id="niveaux" role="group" aria-label="Niveau d’explication">
+          <button data-id="debutant" aria-pressed="true">Débutant</button>
+          <button data-id="moyen" aria-pressed="false">Moyen</button>
+          <button data-id="expert" aria-pressed="false">Expert</button>
+        </div>
+      </div>
+      <section class="exemple" aria-label="Cas de la menuiserie">
+        <div class="explication" aria-live="polite">
+          <article data-lecon="debutant">
+            <h3>Pourquoi vérifier la facture 05 ?</h3>
+            <p>Sur la facture d’origine, la menuiserie demande 2 954.35 CHF, toutes taxes comprises (TTC). Le code QR de paiement indique 2 932.65 CHF. Quel montant faut-il payer ?</p>
+            <p>Le programme relève l’écart. La réception vérifie alors la facture avec le fournisseur. Essayez de changer le montant du QR pour voir quand l’alerte disparaît.</p>
+            <details><summary>Que fait chaque bouton ?</summary>
+              <p><strong>Choisir des fichiers</strong> ou <strong>Ajouter</strong> place la pièce en attente. <strong>Lire localement</strong> affiche le texte et le QR sur cet ordinateur, sans clé. La pièce reste à classer.</p>
+              <p><strong>Traiter ce PDF</strong> lance le classement et la création d’une fiche. Le tableau distingue les pièces « OK » de celles « À vérifier ». Aucun paiement ne part de l’application.</p>
+            </details>
+          </article>
+          <article data-lecon="moyen" hidden>
+            <h3>Qui lit quoi dans la facture ?</h3>
+            <p>Python lit le texte sur votre ordinateur. Le modèle GPT-6 Luna reçoit ce texte par <strong>Decisions</strong> et choisit un type. Un score de 97 % pour « Facture » concerne uniquement ce choix. Il ne garantit pas que le montant est juste.</p>
+            <p>Python décode ensuite le QR. Pour lire le total imprimé, <strong>Responses</strong> reçoit le PDF original. Python compare les deux montants obtenus séparément.</p>
+            <details><summary>Modèle, API et clé, quelle différence ?</summary>
+              <p>Le modèle de langage (LLM) interprète le contenu. Une API permet au programme de lui adresser une demande. Ici, le même modèle répond à une question à choix limité puis remplit une fiche pour les factures et les offres.</p>
+              <p>La clé autorise les appels sur votre compte. Ses droits délimitent les opérations permises. Les deux appels peuvent consommer des crédits. L’onglet garde la clé en mémoire et la transmet au serveur local à chaque demande de traitement.</p>
+              <p>Notre application fixe le seuil de tri à 80 %. En dessous, si le type est incertain ou si le texte manque, la réception choisit le type. Le lot continue avec les autres pièces. Après confirmation, Python reprend cette pièce sans redemander le type au modèle.</p>
+            </details>
+          </article>
+          <article data-lecon="expert" hidden>
+            <h3>Comment Python calcule le statut</h3>
+            <p>Dans <code>pipeline.py</code>, <code>traiter()</code> sépare les données du QR et de la facture. Dans <code>controle.py</code>, <code>verifier_facture()</code> compare les montants avec <code>Decimal</code> pour conserver les centimes exacts.</p>
+            <p>Le hors taxe de 2 733.00 CHF et la TVA de 221.37 CHF donnent 2 954.37 CHF. L’écart avec le TTC atteint exactement la tolérance de 0.02 CHF. Pour le QR, un seul centime déclenche l’alerte.</p>
+            <details><summary>Voir les données et les règles d’erreur</summary>
+              <p>Extrait simplifié des données du 05 avant le contrôle.</p>
+              <pre><code>{
+  "qr": {"montant": "2932.65", "devise": "CHF"},
+  "facture": {"numero": "MB-1207", "ttc": "2954.35"}
+}</code></pre>
+              <p>Le schéma JSON impose les champs et leur format. Une valeur peut rester fausse ou absente. Une anomalie produit une fiche à vérifier. Un refus d’extraction (422) laisse passer la pièce suivante. Une erreur d’accès, de quota ou de service suspend le lot.</p>
+            </details>
+          </article>
+        </div>
+        <div class="recu">
+          <div class="entete-recu"><strong>Menuiserie Berthoud &amp; Fils SA</strong><span>MB-1207</span></div>
+          <label for="cas">Simuler le montant du QR</label>
+          <select id="cas">
+            <option value="original">Facture 05 · QR d’origine</option>
+            <option value="identique">QR identique au TTC</option>
+            <option value="centime">QR inférieur d’un centime</option>
+            <option value="absent">QR sans montant</option>
+          </select>
+          <dl class="sommes">
+            <div><dt>Total TTC imprimé</dt><dd>2 954.35 CHF</dd></div>
+            <div><dt>Montant du QR</dt><dd id="qr-exemple"></dd></div>
+          </dl>
+          <div id="verdict" role="status"></div>
+          <small>Exemple indépendant de vos PDF, sans appel à OpenAI.</small>
+        </div>
+      </section>
+      <section id="bpmn" class="plan-guide" aria-labelledby="titre-schema">
+        <div class="ligne-guide">
+          <h3 id="titre-schema" tabindex="-1">Le processus en BPMN</h3>
+          <span id="origine-lot">Exemple des 8 PDF de l’exercice</span>
+        </div>
+        <div id="scenarios" role="group" aria-label="Scénario à afficher dans le schéma">
+          <button data-id="manuel" aria-pressed="false" aria-controls="schema">
+            <span class="scenario-titre"><b>A</b>Manuel</span>
+            <span>La réception trie les 8 PDF un par un, recopie les champs et vérifie les montants.</span>
+          </button>
+          <button data-id="logiciel" aria-pressed="false" aria-controls="schema">
+            <span class="scenario-titre"><b>B</b>Logiciel sans IA</span>
+            <span>La réception classe et saisit. Le logiciel lit le QR, contrôle et remplit le tableau.</span>
+          </button>
+          <button data-id="assiste" aria-pressed="true" aria-controls="schema">
+            <span class="scenario-titre"><b>C</b>Logiciel + IA</span>
+            <span>La réception lance 1 lot et examine les alertes. Le modèle trie les PDF et relève les champs.</span>
+          </button>
+        </div>
+        <div class="ligne-guide cas-guide">
+          <div id="bilan" aria-live="polite" aria-atomic="true">
+            <strong>Exemple C · <span id="revues"></span></strong>
+            <span>04 · Montant absent du QR. <span id="alerte-05"></span></span>
+          </div>
+          <button id="rejouer" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#piece"/></svg>Suivre la facture 05</button>
+        </div>
+        <details id="temps">
+          <summary>Estimer le temps gagné par la réception</summary>
+          <p id="aide-temps">Saisissez votre temps de travail en minutes pour les mêmes 8 PDF, vérifications comprises. Excluez l’attente pendant laquelle vous pouvez faire autre chose.</p>
+          <div class="durees">
+            <label>A · Manuel<input id="minutes-manuel" inputmode="decimal" autocomplete="off" aria-describedby="aide-temps"></label>
+            <label>B · Logiciel sans IA<input id="minutes-sans" inputmode="decimal" autocomplete="off" aria-describedby="aide-temps"></label>
+            <label>C · Logiciel + IA<input id="minutes-avec" inputmode="decimal" autocomplete="off" aria-describedby="aide-temps"></label>
+          </div>
+          <output id="gain" for="minutes-manuel minutes-sans minutes-avec" aria-live="polite"></output>
+        </details>
+        <div class="ligne-guide commandes-guide">
+          <div class="choix-guide" id="plans" role="group" aria-label="Point de vue">
+            <button id="metier" aria-pressed="true">Métier</button>
+            <button id="technique" aria-pressed="false">Technique · C</button>
+          </div>
+          <div class="choix-guide" id="formats" role="group" aria-label="Format du schéma">
+            <button data-id="simple" aria-pressed="true">Simplifié</button>
+            <button data-id="detail" aria-pressed="false">Détaillé</button>
+            <button data-id="texte" aria-pressed="false">Texte</button>
+          </div>
+        </div>
+        <p id="contexte" aria-live="polite"></p>
+        <div class="legende" id="legende">
+          <span><i class="rectangle humaine"></i>Réception</span>
+          <span><i class="rectangle automatique"></i>Logiciel</span>
+          <span><i class="rectangle ia"></i>Modèle IA</span>
+          <span><i class="losange"></i>Choix ou réunion des chemins</span>
+        </div>
+        <div id="schema"></div>
+        <details class="lire-bpmn"><summary>Comment lire un schéma BPMN ?</summary>
+          <p>BPMN est une notation pour représenter un processus. Suivez les flèches à partir du cercle fin. Chaque rectangle indique une tâche et son responsable. Au losange marqué d’une croix, suivez une seule branche selon la réponse. Un second losange peut réunir les chemins. Un cercle épais termine le parcours.</p>
+          <p>Les activités d’appel à OpenAI représentent les demandes du programme à un service externe. Changer de vue ne lance aucun traitement. « OK » indique que les contrôles prévus sont passés. La décision de payer reste humaine.</p>
+        </details>
+        <details class="lire-bpmn"><summary>Où vont les données de la facture 05 ?</summary>
+          <p><strong>Dans le guide</strong>, les chiffres de la menuiserie servent d’exemple. Changer le QR ou le scénario ne lit aucune pièce de la boîte et ne consomme aucun crédit.</p>
+          <p><strong>Sur votre ordinateur</strong>, « Lire localement » confie le PDF à Python. Il en extrait le texte et décode le QR. La fiche reste dans l’onglet jusqu’au retrait de la pièce, au rechargement ou à la fermeture de la page.</p>
+          <p><strong>Chez OpenAI</strong>, lors du traitement automatique, Decisions reçoit le texte pour le tri. Responses reçoit ensuite le PDF complet de la facture, bulletin de paiement compris. Replier les coordonnées dans la fiche les cache à l’écran, sans modifier le document envoyé.</p>
+        </details>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="suivi" aria-labelledby="titre-suivi">
+    <button class="icone quitter" aria-label="Fermer le suivi" autofocus><svg><use href="#fermer"/></svg></button>
+    <small id="titre-suivi">Facture 05 · Menuiserie Berthoud &amp; Fils SA</small>
+    <div aria-live="polite" aria-atomic="true">
+      <h2 id="action-suivi"></h2>
+      <p id="valeur-suivi"></p>
+      <div id="roles-suivi"></div>
+      <p id="bilan-suivi"></p>
+    </div>
+    <div class="fin">
+      <button id="precedente">Précédent</button>
+      <span id="position-suivi"></span>
+      <button id="suivante" class="primaire">Suivant</button>
+    </div>
+  </dialog>
+  <dialog id="etape" aria-labelledby="nom-etape">
+    <button class="icone quitter" aria-label="Fermer l’étape" autofocus><svg><use href="#fermer"/></svg></button>
+    <small id="acteur"></small>
+    <h2 id="nom-etape"></h2>
+    <p id="geste"></p>
+    <dl><dt>Entrée</dt><dd id="avant"></dd><dt>Résultat</dt><dd id="apres"></dd></dl>
+    <code id="source"></code>
+  </dialog>
+  <dialog id="retrait" aria-labelledby="titre-retrait" aria-describedby="piece-retrait">
+    <h2 id="titre-retrait">Retirer cette pièce ?</h2>
+    <p id="piece-retrait"></p>
+    <p>La pièce et sa fiche quitteront la séance. Le PDF d’origine restera sur votre disque.</p>
+    <div class="fin">
+      <button class="quitter" autofocus>Annuler</button>
+      <button class="primaire" id="confirmer-retrait">Retirer la pièce</button>
+    </div>
+  </dialog>
+  <dialog id="confirmation" aria-labelledby="titre-vider">
+    <h2 id="titre-vider">Vider la liste ?</h2>
+    <p>Les fiches de cette séance seront retirées. Les fichiers d’origine resteront sur votre disque.</p>
+    <div class="fin"><button class="quitter">Annuler</button><button class="primaire" id="confirmer">Vider la liste</button></div>
+  </dialog>
+</body>
+</html>
