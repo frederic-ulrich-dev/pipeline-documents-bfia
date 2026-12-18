@@ -1,3 +1,5 @@
+import { icone } from "./fiche.js"
+
 function creer(tag, classe, texte) {
   const element = document.createElement(tag)
   if (classe) element.className = classe
@@ -11,11 +13,13 @@ function liaison() {
   return fleche
 }
 
-function evenement(nom, fin = false) {
+function evenement(nom, suite = "") {
   const borne = creer("div", "borne")
-  const cercle = creer("i", fin ? "rond fin-flux" : "rond")
+  const cercle = creer("i", suite ? "rond fin-flux" : "rond")
   cercle.setAttribute("aria-hidden", "true")
-  borne.append(cercle, creer("span", "", nom))
+  const libelle = creer("span", "", nom)
+  if (suite) libelle.append(creer("small", "", suite))
+  borne.append(cercle, libelle)
   return borne
 }
 
@@ -29,11 +33,18 @@ function porte(question) {
   return cadre
 }
 
+function responsable(tache) {
+  const role = creer("span", "responsable", tache.humaine ? tache.acteur : "Automatique")
+  role.prepend(icone(tache.humaine ? "personne" : "machine"))
+  return role
+}
+
 function activite(tache, ouvrir) {
-  const bouton = creer("button", "tache")
+  const bouton = creer("button", tache.humaine ? "tache humaine" : "tache automatique")
   bouton.type = "button"
   bouton.setAttribute("aria-haspopup", "dialog")
-  bouton.append(creer("span", "", tache.acteur), creer("strong", "", tache.nom))
+  bouton.append(responsable(tache), creer("strong", "", tache.nom))
+  if (!tache.humaine) bouton.append(creer("small", "", tache.acteur))
   bouton.onclick = () => ouvrir(tache)
   return bouton
 }
@@ -55,9 +66,9 @@ function embranchement(etape, ouvrir) {
 function resultats() {
   const sortie = creer("div", "sortie")
   const issues = creer("div", "voies")
-  for (const [label, statut] of [["Non", "OK"], ["Oui", "À vérifier"]]) {
+  for (const [label, statut, suite] of [["Non", "OK", "Sans reprise"], ["Oui", "À vérifier", "Par la réception"]]) {
     const voie = creer("div", "voie")
-    voie.append(creer("b", "condition", label), liaison(), evenement(statut, true))
+    voie.append(creer("b", "condition", label), liaison(), evenement(statut, suite))
     issues.append(voie)
   }
   sortie.append(porte("Anomalie ?"), issues)
@@ -72,11 +83,13 @@ function liste(etapes) {
       ligne.append(creer("strong", "", etape.question))
       for (const [condition, taches] of Object.entries(etape.branches)) {
         const suite = creer("div", "alternative")
-        suite.append(creer("b", "", condition), liste(taches))
+        suite.append(creer("b", "", condition), taches.length ? liste(taches) : " Passer directement à la suite.")
         ligne.append(suite)
       }
     } else {
-      ligne.append(creer("strong", "", etape.nom + " · " + etape.acteur),
+      ligne.className = etape.humaine ? "humaine" : "automatique"
+      const titre = etape.humaine ? etape.nom : etape.nom + " · " + etape.acteur
+      ligne.append(responsable(etape), creer("strong", "", titre),
         creer("p", "", etape.geste), creer("p", "passage", etape.avant + " → " + etape.apres))
       if (etape.source) ligne.append(creer("code", "", etape.source))
     }
@@ -88,7 +101,7 @@ function liste(etapes) {
 export function afficherProcessus(zone, processus, format, ouvrir) {
   if (format === "texte") {
     zone.replaceChildren(creer("p", "intro", "Début du parcours · " + processus.debut), liste(processus.detail),
-      creer("p", "conclusion", "Fin du parcours. Si un contrôle échoue, la fiche est à vérifier. Sinon, elle est classée OK."))
+      creer("p", "conclusion", "Si un contrôle échoue, la réception examine l’alerte et reprend le PDF. Sinon, la fiche est classée OK. Aucun paiement ne part de l’application."))
     return
   }
   const dessin = creer("div", "trajet " + format)

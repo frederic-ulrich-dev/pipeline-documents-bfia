@@ -56,6 +56,17 @@ Le bouton « Le parcours » ouvre le guide dans la page et le lien `/#parcours` 
 - Dans Chrome, contrôle des trois niveaux, des six schémas et de leurs versions texte, des quatre montants ou situations du QR et du retour à la boîte. Les changements de vue conservent la séance et ne déclenchent aucun envoi.
 - Après relecture, les deux montants sont alignés sur des lignes distinctes et les branches restent verticales sur mobile. Le diagramme distingue le texte absent, le type incertain et la confirmation manuelle. Vérifications de 320 à 1 440 pixels, puis nouvel essai du lot, des erreurs et de la reprise.
 
+### Temps de travail de la réception
+
+1. Comparer le tri manuel des huit PDF au lancement du lot et montrer les exceptions du 04 et du 05.
+2. Distinguer dans les schémas les actions de la réception, les opérations automatiques et la reprise sur alerte.
+3. Calculer le temps de travail économisé à partir de deux durées saisies, en séparant le temps actif de l’attente.
+4. Rejouer la simulation du QR, les différentes vues, la navigation au clavier et le retour à la fiche initiale.
+
+Le lien `/#bpmn` ouvre la comparaison. Une icône et un libellé identifient chaque action de la réception et chaque tâche automatique. Sur l’exemple des huit pièces, si le QR du 05 est corrigé, seule la fiche du 04 reste signalée. Le calcul de temps utilise les durées données par le lecteur. Aucune durée réelle du lot n’a été mesurée.
+
+Les 30 tests Python passent. Une connexion locale a été interrompue au premier essai du test de limite de requêtes sous Windows. Le test isolé puis les suites complètes suivantes sont passés. Les contrôles dans Chrome couvrent les vues du guide sur sept largeurs de 320 à 1 440 pixels, le clavier, les simulations et la conservation de la fiche. Les parcours d’import, de traitement simulé et de reprise ont été rejoués sans appel externe.
+
 ### Suite
 
 Faire relire le guide par l’équipe. La demande de fusion reste en brouillon. Les deux bonus restent séparés.

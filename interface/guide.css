@@ -83,9 +83,32 @@ body:has(#aide[open]) { overflow: hidden; }
 #verdict { font-weight: 600; color: var(--ambre); background: #fff2db; padding: 8px 10px; border-radius: 6px; margin: 10px 0 6px; }
 #verdict.accord { color: var(--sapin); background: #e7f3ea; }
 .recu small { font-size: 12px; }
-.plan-guide { margin-top: 30px; }
-.commandes-guide { margin: 9px 0 14px; }
-#aide #contexte { max-width: 80ch; margin: 0; flex: 1 1 340px; }
+.plan-guide { margin-top: 30px; scroll-margin-top: 20px; min-height: calc(100dvh - 150px); }
+#origine-lot { color: var(--secondaire); font-size: 14px; }
+.comparatif {
+  display: grid;
+  grid-template-columns: 1fr 1.16fr 1fr;
+  margin-top: 17px;
+  border: 1px solid var(--bord);
+  border-radius: 13px;
+  background: white;
+  overflow: hidden;
+}
+.comparatif > div { padding: 17px 22px; }
+.comparatif > div:nth-child(2) { background: #e5f1ea; color: var(--sapin); }
+.comparatif > div:last-child { background: #fff3dc; color: #74450b; }
+.comparatif > div > span { display: block; font-size: 13px; font-weight: 600; }
+.comparatif strong { display: block; margin-block: 5px 7px; font: 25px/1.2 var(--serif); letter-spacing: -.025em; }
+#aide .comparatif p { font-size: 14px; margin: 0; color: #374d45; }
+#aide #temps { margin: 0; border-bottom: 1px solid var(--bord); }
+#temps summary { width: fit-content; }
+#aide #aide-temps { margin: 0 0 12px; max-width: 80ch; }
+.durees { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
+.durees label { flex: 0 1 165px; margin: 0; }
+.durees input { display: block; margin: 5px 0 0; font-size: 16px; padding: 8px 12px; }
+#gain { color: var(--sapin); font-weight: 600; flex: 1 1 220px; }
+.commandes-guide { margin: 16px 0 10px; }
+#aide #contexte { margin: 0 0 14px; }
 #formats { background: transparent; padding: 0; }
 #formats button { border-radius: 0; border-bottom: 2px solid transparent; padding-inline: 11px; }
 #formats [aria-pressed=true] { border-color: var(--sapin); box-shadow: none; background: transparent; }
@@ -119,9 +142,23 @@ body:has(#aide[open]) { overflow: hidden; }
   box-shadow: 0 2px 0 #17463810;
   scroll-margin-block: 12px 32px;
 }
-.trajet .tache:hover { background: #dcede3; border-color: var(--sapin); }
+.trajet .tache.automatique:hover { background: #dcede3; border-color: var(--sapin); }
+.trajet .tache.humaine, .legende .rectangle.humaine { background: #fff3dc; border-color: #ae7629; color: #643a08; }
+.trajet .tache.humaine:hover { background: #ffe7b7; border-color: #85560d; }
+.responsable {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sapin);
+}
+.humaine .responsable { color: #804910; }
+.responsable svg { width: 16px; height: 16px; }
 .tache strong { font-weight: 600; }
-.tache span { color: #46645c; font-size: 12px; font-weight: 400; }
+.tache small { color: #46645c; font-size: 12px; font-weight: 400; }
+.borne small { font-weight: 400; font-size: 12px; color: inherit; }
+.sortie .borne { text-align: center; }
 .borne { gap: 6px; font-weight: 600; min-width: 62px; }
 .rond, .rectangle, .losange { display: inline-block; background: white; color: var(--sapin); }
 .rond { width: 29px; height: 29px; border: 1.5px solid; border-radius: 50%; }
@@ -210,6 +247,7 @@ body:has(#aide[open]) { overflow: hidden; }
 .transcription { padding-left: 21px; }
 .transcription li { margin-bottom: 18px; padding-left: 6px; }
 .transcription li::marker { color: var(--sapin); font-weight: 600; }
+.transcription .responsable { margin-right: 10px; vertical-align: middle; }
 #aide .transcription p { margin: 4px 0; }
 #aide .transcription .passage { color: var(--sapin); font-size: 14px; }
 .alternative { border-left: 2px solid #d2e5d7; padding-left: 16px; margin-top: 12px; }
@@ -222,12 +260,12 @@ body:has(#aide[open]) { overflow: hidden; }
 #etape code { display: block; border-radius: 8px; background: var(--pale); padding: 12px; }
 @media (min-width: 981px) {
   .trajet.simple { flex-direction: row; justify-content: center; padding-block: 8px; }
-  .simple > .liaison { width: clamp(23px, 3vw, 50px); height: 0; border: 0; border-top: var(--trait); }
+  .simple > .liaison { width: clamp(23px, 2.5vw, 44px); height: 0; border: 0; border-top: var(--trait); }
   .simple > .liaison::after { transform: rotate(-90deg); left: auto; bottom: -3px; right: 0; }
   .simple > .borne, .simple .porte { position: relative; }
   .simple > .borne span, .simple .porte span { position: absolute; top: calc(100% + 9px); white-space: nowrap; }
   .simple > .tache { min-width: 0; max-width: 178px; min-height: 98px; padding: 8px; }
-  .simple .sortie { flex-direction: row; width: 255px; flex: none; margin-right: 8px; }
+  .simple .sortie { flex-direction: row; width: 266px; flex: none; margin-right: 8px; }
   .simple .voies { flex-direction: column; gap: 28px; margin: 0 0 0 28px; width: auto; }
   .simple .voies::before { top: 50%; left: -28px; width: 28px; height: 0; border: 0; border-top: var(--trait); }
   .simple .voie { flex: none; flex-direction: row; padding: 0 0 0 14px; height: 32px; }
@@ -238,11 +276,17 @@ body:has(#aide[open]) { overflow: hidden; }
   .simple .condition { width: 42px; text-align: center; }
   .simple .voie .liaison { width: 22px; height: 0; border: 0; border-top: var(--trait); }
   .simple .voie .liaison::after { transform: rotate(-90deg); bottom: -3px; left: auto; right: 0; }
-  .simple .voie .borne { flex-direction: row; white-space: nowrap; }
+  .simple .voie .borne { flex-direction: row; white-space: nowrap; text-align: left; }
   .simple .borne .rond { flex: none; }
+}
+@media (min-width: 981px) and (max-width: 1120px) {
+  .simple .responsable { flex-direction: column; gap: 2px; }
+  .simple > .tache { min-height: 128px; }
 }
 @media (max-width: 980px) {
   .exemple { gap: 20px; padding: 20px; }
+  .comparatif > div { padding: 15px; }
+  .comparatif strong { font-size: 22px; }
   .guide-corps { width: 94%; }
   .trajet.simple { --noeud: 270px; }
 }
@@ -260,14 +304,21 @@ body:has(#aide[open]) { overflow: hidden; }
   .explication summary, .lire-bpmn summary { font-size: 15px; }
   #schema { padding: 20px 9px; }
   .ligne-guide { gap: 10px; }
-  #aide .plan-guide { margin-top: 24px; }
+  #aide .plan-guide { margin-top: 24px; scroll-margin-top: 4px; }
+  .comparatif { grid-template-columns: 1fr; margin-top: 12px; }
+  .comparatif > div { padding: 12px 15px; }
+  .comparatif strong { font-size: 21px; margin: 2px 0 4px; }
+  .durees { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  #gain { grid-column: 1 / -1; }
   .voie { padding-inline: 3px; }
-  .tache span { overflow-wrap: anywhere; }
+  .tache small { overflow-wrap: anywhere; }
   #schema .transcription { padding-right: 7px; overflow-wrap: anywhere; }
   .alternative { padding-left: 8px; }
 }
 @media (max-width: 560px) {
   .voie .tache { min-width: 0; padding-inline: 4px; font-size: 13px; }
+  .voies:has(.voie:nth-child(3)) .responsable { flex-direction: column; font-size: 11px; gap: 2px; }
+  .sortie .borne small { line-height: 1.3; }
   .condition { padding-inline: 6px; }
   #etape dl { display: block; }
   #etape dt { margin-top: 8px; }

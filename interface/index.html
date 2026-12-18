@@ -20,6 +20,8 @@
     <symbol id="fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
     <symbol id="piece" viewBox="0 0 24 24"><path d="M14 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V8zM14 2v6h6M8 13h8m-8 4h5"/></symbol>
     <symbol id="ouvrir" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3 10 14M9 5H4v15h15v-5"/></symbol>
+    <symbol id="personne" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></symbol>
+    <symbol id="machine" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
   </svg>
   <header>
     <div class="large bande">
@@ -159,31 +161,59 @@
           <small>Exemple indépendant de vos PDF, sans appel à OpenAI.</small>
         </div>
       </section>
-      <section class="plan-guide" aria-labelledby="titre-schema">
+      <section id="bpmn" class="plan-guide" aria-labelledby="titre-schema">
         <div class="ligne-guide">
-          <h3 id="titre-schema">Le processus en BPMN</h3>
+          <h3 id="titre-schema" tabindex="-1">Le processus en BPMN</h3>
+          <span id="origine-lot">Exemple des 8 PDF de l’exercice</span>
+        </div>
+        <div class="comparatif">
+          <div>
+            <span>Sans IA · Réception</span>
+            <strong>8 PDF à trier un par un</strong>
+            <p>La réception classe les pièces, recopie les données utiles et compare les montants.</p>
+          </div>
+          <div>
+            <span>Avec IA · Traitement automatique</span>
+            <strong>1 lot à lancer</strong>
+            <p>Le programme enchaîne tri, saisie et contrôles. Pendant ce temps, la réception peut accueillir un client.</p>
+          </div>
+          <div id="bilan" aria-live="polite" aria-atomic="true">
+            <span>Retour à la réception</span>
+            <strong id="revues"></strong>
+            <p>04 · Montant absent du QR.<br><span id="alerte-05"></span></p>
+          </div>
+        </div>
+        <details id="temps">
+          <summary>Estimer le temps gagné par la réception</summary>
+          <p id="aide-temps">Pour les mêmes 8 PDF, comptez les minutes de travail de la réception, vérifications comprises. Si vous pouvez faire autre chose pendant le traitement, excluez cette attente.</p>
+          <div class="durees">
+            <label>Sans IA (min)<input id="minutes-sans" inputmode="decimal" autocomplete="off" aria-describedby="aide-temps"></label>
+            <label>Avec IA (min)<input id="minutes-avec" inputmode="decimal" autocomplete="off" aria-describedby="aide-temps"></label>
+            <output id="gain" for="minutes-sans minutes-avec" aria-live="polite"></output>
+          </div>
+        </details>
+        <div class="ligne-guide commandes-guide">
           <div class="choix-guide" id="scenarios" role="group" aria-label="Processus à observer">
             <button data-id="manuel" aria-pressed="false">Sans IA</button>
             <button data-id="assiste" aria-pressed="true">Avec IA</button>
             <button data-id="technique" aria-pressed="false">Technique</button>
           </div>
-        </div>
-        <div class="ligne-guide commandes-guide">
-          <p id="contexte" aria-live="polite"></p>
           <div class="choix-guide" id="formats" role="group" aria-label="Format du schéma">
             <button data-id="simple" aria-pressed="true">Simplifié</button>
             <button data-id="detail" aria-pressed="false">Détaillé</button>
             <button data-id="texte" aria-pressed="false">Texte</button>
           </div>
         </div>
+        <p id="contexte" aria-live="polite"></p>
         <div id="schema"></div>
         <div class="legende" id="legende">
-          <span><i class="rond"></i>Début</span><span><i class="rectangle"></i>Activité</span>
+          <span><i class="rond"></i>Début</span><span><i class="rectangle humaine"></i>Action de la réception</span>
+          <span><i class="rectangle automatique"></i>Étape automatique</span>
           <span><i class="losange"></i>Choix ou réunion des chemins</span><span><i class="rond fin-flux"></i>Fin</span>
         </div>
         <details class="lire-bpmn"><summary>Comment lire un schéma BPMN ?</summary>
           <p>BPMN est une notation pour représenter un processus. Suivez les flèches à partir du cercle fin. Chaque rectangle indique une tâche et son responsable. Au losange marqué d’une croix, suivez une seule branche selon la réponse. Un second losange peut réunir les chemins. Un cercle épais termine le parcours.</p>
-          <p>Les activités d’appel à OpenAI représentent les demandes du programme à un service externe. Changer de vue ne lance aucun traitement.</p>
+          <p>Les activités d’appel à OpenAI représentent les demandes du programme à un service externe. Changer de vue ne lance aucun traitement. « OK » indique que les contrôles prévus sont passés. La décision de payer reste humaine.</p>
         </details>
       </section>
     </div>

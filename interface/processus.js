@@ -1,19 +1,23 @@
+const accueil = "Réception"
+const local = "Python"
+
 function tache(nom, acteur, avant, apres, geste, source = "") {
-  return { nom, acteur, avant, apres, geste, source }
+  return { nom, acteur, avant, apres, geste, source, humaine: acteur === accueil }
 }
 
 function choix(question, branches) {
   return { question, branches }
 }
 
-const accueil = "Réception"
-const local = "Python"
 const importation = tache("Importer les pièces", accueil, "PDF ou archive ZIP", "Pièces en attente",
   "La liste vit dans cet onglet. Importer une pièce ne lance aucun classement. Actualiser ou fermer la page efface la séance.",
   "interface/session.js · importer()")
+const lancer = tache("Lancer le lot", accueil, "PDF importés et clé personnelle", "Traitement des pièces en attente",
+  "Sélectionnez les fichiers, puis lancez le lot une seule fois. Le navigateur envoie ensuite les pièces à Python l’une après l’autre. Vous pouvez faire autre chose en laissant l’onglet ouvert.",
+  "interface/session.js · demander() → traiter()")
 const classer = tache("Identifier la pièce", accueil, "Courrier reçu", "Facture, offre ou autre",
   "La réception lit le titre et l’objet du courrier. Elle peut demander une précision avant de choisir une catégorie.")
-const saisir = tache("Relever les données", accueil, "Document identifié", "Fiche de travail",
+const saisir = tache("Recopier les données", accueil, "Document identifié", "Fiche de travail",
   "La réception recopie les champs nécessaires et vérifie chaque ligne de l’offre ou les montants de la facture.")
 const revue = tache("Vérifier la saisie", accueil, "Fiche et original", "Résultat de la relecture",
   "La réception compare les champs au document d’origine et les données de paiement au total de la facture.")
@@ -36,7 +40,7 @@ const tri = choix("Texte exploitable ?", {
     "Par exemple, un scan peut ne contenir qu’une image. Python demande alors un tri manuel sans envoyer de texte à Decisions.",
     "pipeline.py · traiter()")],
 })
-const extraire = tache("Lire les champs utiles", "Python et OpenAI", "Pièce classée", "Données adaptées au type",
+const extraire = tache("Remplir la fiche", "Python et OpenAI", "Pièce classée", "Données adaptées au type",
   "Pour une facture, Python commence par le QR. Responses reçoit ensuite le PDF des factures et des offres. Pour un autre courrier, la fiche conserve simplement le classement.",
   "pipeline.py · traiter()")
 const srcExtraction = "modele.py · extraire() → POST /v1/responses · input_file"
@@ -52,6 +56,9 @@ const courrier = tache("Classer le courrier", local, "Type « Autre »", "Fiche 
 const verifier = tache("Contrôler la fiche", local, "Type et données relevées", "Statut et motifs éventuels",
   "Pour une facture, Python vérifie notamment la présence de l’IBAN et de la référence, la devise et les montants. Le 05 a un écart de 21.70 CHF. Pour une offre, il contrôle la présence d’une validité et le contenu de chaque ligne.",
   "controle.py · controler()")
+const demanderApercu = tache("Demander un aperçu", accueil, "Pièce sélectionnée", "Demande de lecture locale",
+  "Le bouton « Lire localement » montre le texte et le QR avant le traitement. Vous pouvez aussi lancer directement le lot.",
+  "interface/session.js · lire()")
 const apercu = tache("Lire localement", "app.py", "PDF, sans clé", "Texte et QR éventuel",
   "L’aperçu permet de consulter le texte et le QR sans appeler le modèle. La pièce reste en attente. Vous pouvez ensuite lancer le traitement depuis sa fiche ou avec le lot.",
   "POST /api/apercu → lecture.py · lire_texte() et lire_qr()")
@@ -89,25 +96,25 @@ const humain = choix("Quel type de pièce ?", {
 
 export const processus = {
   manuel: {
-    contexte: "La réception fait tout à la main. Ce scénario illustre le travail hors de l’application.",
+    contexte: "Hors de l’application, la réception répète ces gestes pour chaque PDF.",
     debut: "PDF reçu",
     simple: [classer, saisir, revue],
     detail: [tache("Ouvrir le document", accueil, "PDF reçu", "Document lisible", "Ouvrir le PDF et s’assurer que toutes les pages sont présentes."),
       classer, humain, revue],
   },
   assiste: {
-    contexte: "Le modèle classe et extrait. Python vérifie.",
-    debut: "PDF reçu",
-    simple: [trier, extraire, verifier],
-    detail: [importation, ouvrir, tri, types, branche(false), verifier, afficher],
+    contexte: "Après le lancement, la réception intervient si le type est incertain ou si un contrôle échoue.",
+    debut: "Lot reçu",
+    simple: [lancer, trier, extraire, verifier],
+    detail: [importation, lancer, ouvrir, tri, types, branche(false), verifier, afficher],
   },
   technique: {
-    contexte: "Le navigateur envoie le PDF à Python, qui appelle les API selon les besoins.",
-    debut: "Fichier",
-    simple: [envoyer, traitement, verifier, afficher],
-    detail: [preparer, choix("Aperçu avant traitement ?", {
-      Oui: [apercu],
-      Non: [tache("Choisir la pièce", accueil, "Liste des documents", "PDF sélectionné", "Sélectionner un PDF ou lancer le lot sans consulter l’aperçu.")],
-    }), envoyer, ouvrir, tri, types, branche(true), verifier, afficher],
+    contexte: "Le navigateur et Python traitent chaque PDF sans ressaisie. Un doute sur le type demande votre avis.",
+    debut: "Lot reçu",
+    simple: [lancer, envoyer, traitement, verifier],
+    detail: [importation, preparer, choix("Aperçu avant traitement ?", {
+      Oui: [demanderApercu, apercu],
+      Non: [],
+    }), lancer, envoyer, ouvrir, tri, types, branche(true), verifier, afficher],
   },
 }

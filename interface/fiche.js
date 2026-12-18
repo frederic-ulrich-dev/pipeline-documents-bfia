@@ -7,7 +7,7 @@ function creer(tag, texte, classe) {
   return element
 }
 
-function icone(nom) {
+export function icone(nom) {
   const ns = "http://www.w3.org/2000/svg"
   const svg = document.createElementNS(ns, "svg")
   const use = document.createElementNS(ns, "use")

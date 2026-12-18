@@ -36,6 +36,10 @@ Dans la boîte de réception, ouvrez **Le parcours** ou accédez au [guide sur l
 2. En **Moyen**, comparez **Sans IA** et **Avec IA**. Le premier schéma illustre le travail manuel de la réception. Dans la boîte, **Lire localement** se limite à afficher le texte et le QR.
 3. En **Expert**, suivez la branche **Facture** du schéma **Technique**. Ouvrez chaque activité pour retrouver les données reçues, le résultat et la fonction appelée.
 
+Dans [la comparaison des processus](http://localhost:8000/#bpmn), les activités « Réception » demandent une action humaine. Les activités « Automatique » s’enchaînent sans intervention. Le bilan de l’exemple évolue quand vous changez le QR du 05. Les résultats de la boîte restent intacts.
+
+Pour estimer le temps gagné, saisissez les minutes de travail de la réception pour les huit PDF avec chaque méthode. Incluez la vérification des alertes. Excluez les attentes pendant lesquelles l’équipe est libre de faire autre chose. L’application calcule l’écart entre les deux durées saisies.
+
 Les trois processus existent en version simplifiée, détaillée ou en texte. Pour corriger une explication, consultez `interface/index.html` pour les trois niveaux et `interface/processus.js` pour les étapes des schémas.
 
 ## Suivre le traitement dans le code

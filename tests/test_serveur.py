@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import re
 import secrets
 import threading
 import unittest
@@ -60,6 +61,17 @@ class ServeurTest(unittest.TestCase):
                 self.assertEqual(self.requete(chemin, methode="GET")[0], 200, chemin)
             self.assertEqual(self.requete("/interface/guide.js", methode="GET")[0], 404)
             modele.assert_not_called()
+
+    def test_comparaison_du_lot_sans_duree_presumee(self):
+        statut, page = self.requete("/", methode="GET")
+        self.assertEqual(statut, 200)
+        guide = page.decode()
+        for repere in ('id="bpmn"', "8 PDF à trier", "1 lot à lancer", "Estimer le temps gagné"):
+            self.assertIn(repere, guide, repere)
+        for mode in ("sans", "avec"):
+            champ = re.search(fr'<input\b[^>]*id="minutes-{mode}"[^>]*>', guide)
+            self.assertIsNotNone(champ, mode)
+            self.assertNotIn("value=", champ.group())
 
     def test_import_archive_limite_aux_pdf(self):
         def importer(noms):
