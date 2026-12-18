@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/guide.css">
   <script type="module" src="/session.js"></script>
   <script type="module" src="/guide.js"></script>
+  <link rel="stylesheet" href="/evaluation.css">
+  <script type="module" src="/evaluation.js"></script>
 </head>
 <body>
   <svg class="symboles" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -40,6 +42,7 @@
       <h1>Boîte de réception</h1>
       <div id="actions" hidden>
         <button id="ajouter"><svg><use href="#ajout"/></svg>Ajouter</button>
+        <button id="tester" aria-haspopup="dialog">Tester le modèle</button>
         <button class="primaire" id="lancer">Traiter</button>
       </div>
     </div>
@@ -265,6 +268,32 @@
     <h2 id="titre-vider">Vider la liste ?</h2>
     <p>Les fiches de cette séance seront retirées. Les fichiers d’origine resteront sur votre disque.</p>
     <div class="fin"><button class="quitter">Annuler</button><button class="primaire" id="confirmer">Vider la liste</button></div>
+  </dialog>
+  <dialog id="evaluation-depart" aria-labelledby="titre-evaluation-depart">
+    <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
+    <h2 id="titre-evaluation-depart">Tester le modèle</h2>
+    <div id="evaluation-resume"></div>
+    <p id="evaluation-probleme" class="evaluation-probleme" role="alert" hidden></p>
+    <div class="fin">
+      <button type="button" class="discret" id="evaluation-voir" hidden>Voir le dernier résultat</button>
+      <button type="button" id="evaluation-recommencer" hidden>Recommencer</button>
+      <button type="button" class="primaire" id="evaluation-lancer" hidden>Lancer le test</button>
+    </div>
+  </dialog>
+  <dialog id="evaluation" class="evaluation" aria-labelledby="titre-evaluation">
+    <div class="evaluation-haut">
+      <h2 id="titre-evaluation">Justesse et stabilité</h2>
+      <button type="button" class="discret" id="evaluation-fermer">Retour à la boîte<svg aria-hidden="true"><use href="#fermer"/></svg></button>
+    </div>
+    <p id="evaluation-entete"></p>
+    <p id="evaluation-etat" role="status" aria-live="polite"></p>
+    <div class="fin" id="evaluation-reprise" hidden>
+      <button type="button" class="primaire" id="evaluation-reprendre">Reprendre le test</button>
+    </div>
+    <div id="evaluation-resultats"></div>
+    <div class="fin">
+      <button type="button" id="evaluation-telecharger" hidden>Télécharger le bilan</button>
+    </div>
   </dialog>
 </body>
 </html>

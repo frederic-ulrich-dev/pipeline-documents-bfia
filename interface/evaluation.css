@@ -1,0 +1,23 @@
+/* Bonus 1 · panneau du test de justesse et de stabilité (interface/evaluation.js). */
+body:has(#evaluation[open]) { overflow: hidden; }
+dialog.evaluation { width: min(96vw, 1040px); max-height: 94dvh; padding: 28px 32px 32px; }
+.evaluation-haut { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.evaluation-haut h2 { margin: 0; }
+.evaluation-haut button { gap: 8px; }
+#evaluation-entete { margin: 6px 0 0; font-size: 14px; }
+#evaluation-etat { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--pale); color: var(--encre); }
+#evaluation-etat:empty { display: none; }
+.evaluation-bloc { margin-top: 30px; }
+.evaluation-bloc h3 { font-size: 23px; margin: 0 0 8px; }
+.evaluation-bloc details { margin-top: 10px; border-top: 1px solid var(--bord); }
+.evaluation-table { margin-top: 12px; table-layout: auto; }
+.evaluation-table td { overflow-wrap: anywhere; vertical-align: top; }
+.evaluation-juste { color: var(--sapin); font-weight: 600; white-space: nowrap; }
+.evaluation-faux { color: var(--ambre); font-weight: 600; white-space: nowrap; }
+.evaluation-probleme { background: #fff3d9; color: var(--ambre); padding: 12px 14px; border-radius: 10px; }
+.evaluation-cout { color: var(--ambre); font-weight: 600; }
+#evaluation-resume p { margin: 0 0 10px; }
+@media (max-width: 640px) {
+  dialog.evaluation { padding: 20px 16px 24px; }
+  .evaluation-table th, .evaluation-table td { padding: 7px 5px; font-size: 12px; }
+}
