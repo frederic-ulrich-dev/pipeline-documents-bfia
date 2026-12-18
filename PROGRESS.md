@@ -67,6 +67,21 @@ Le lien `/#bpmn` ouvre la comparaison. Une icône et un libellé identifient cha
 
 Les 30 tests Python passent. Une connexion locale a été interrompue au premier essai du test de limite de requêtes sous Windows. Le test isolé puis les suites complètes suivantes sont passés. Les contrôles dans Chrome couvrent les vues du guide sur sept largeurs de 320 à 1 440 pixels, le clavier, les simulations et la conservation de la fiche. Les parcours d’import, de traitement simulé et de reprise ont été rejoués sans appel externe.
 
+### Comparer le travail manuel, le logiciel et le modèle
+
+1. Reprendre dix-sept repères communs au traitement d’un PDF, de sa réception à sa fiche. Distinguer le travail de la réception, les automatismes du logiciel et les appels au modèle.
+2. Permettre de suivre la facture 05 dans les trois scénarios et de comparer les temps actifs pour les mêmes huit pièces. Conserver une vue technique propre au fonctionnement réel.
+3. Protéger les coordonnées de paiement pendant une présentation et demander confirmation avant le retrait d’une pièce.
+4. Contrôler les rôles, les embranchements et les écarts de durée, puis rejouer les parcours du guide et du lot sur ordinateur et téléphone.
+
+Le guide compare A (manuel), B (logiciel sans IA) et C (logiciel avec IA). A et B sont des illustrations. La vue technique décrit C. Le bouton « Suivre la facture 05 » montre les trois responsables possibles à cinq moments du parcours. Les durées saisies par le lecteur permettent de distinguer l’apport du logiciel, celui de l’IA et le gain total.
+
+La boîte demande confirmation avant un retrait. Le texte extrait et les coordonnées du QR apparaissent à l’ouverture de leur section et sont retirés de la page quand elle se referme. L’original et les données envoyées lors du traitement restent inchangés. La relecture a aussi précisé que la fiche reste dans le tableau de la séance.
+
+- Les 30 tests Python avec l’archive du cours et les trois tests JavaScript passent. Après une interruption locale sous Windows, la vérification a montré que le client de test envoyait un PDF même pour lire une page. Les requêtes GET du test partent désormais sans fichier. Trois exécutions consécutives de la suite Python ont réussi.
+- Vérification dans Chrome sur six largeurs de 320 à 1 440 pixels. Les vues métier et technique, les cinq moments du 05, les durées, les alertes, la navigation au clavier et le retour à la fiche ont été contrôlés.
+- Les huit pièces ont été rejouées avec les réponses des deux API simulées. Les contrôles couvrent aussi la fermeture des sections de la fiche, l’annulation et la confirmation du retrait, les erreurs, les doublons et la reprise du lot. Aucun crédit API utilisé pour ces essais.
+
 ### Suite
 
 Faire relire le guide par l’équipe. La demande de fusion reste en brouillon. Les deux bonus restent séparés.

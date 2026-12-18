@@ -1,17 +1,18 @@
-import { processus } from "./processus.js"
-import { afficherProcessus } from "./bpmn.js"
+import { ecartsDeTemps, processus } from "./processus.js"
+import { afficherProcessus, responsable } from "./bpmn.js"
 
 const id = nom => document.getElementById(nom)
 const guide = id("aide")
 const vues = {
   debutant: ["assiste", "simple"],
   moyen: ["assiste", "detail"],
-  expert: ["technique", "detail"],
+  expert: ["assiste", "detail"],
 }
 
 function montrerEtape(tache) {
   id("nom-etape").textContent = tache.nom
-  id("acteur").textContent = tache.humaine ? tache.acteur : "Automatique · " + tache.acteur
+  const repere = tache.numero ? "Étape " + tache.numero + " · " : ""
+  id("acteur").textContent = repere + tache.acteur
   for (const champ of ["geste", "avant", "apres", "source"]) {
     id(champ).textContent = tache[champ]
   }
@@ -25,13 +26,22 @@ function choisir(groupe, valeur) {
   }
 }
 
+const selection = groupe => id(groupe).querySelector('[aria-pressed="true"]').dataset.id
+
+function changerPlan(technique) {
+  id("technique").setAttribute("aria-pressed", String(technique))
+  id("metier").setAttribute("aria-pressed", String(!technique))
+  if (technique) choisir("scenarios", "assiste")
+  afficher()
+}
+
 function afficher() {
-  const selection = groupe => id(groupe).querySelector('[aria-pressed="true"]').dataset.id
-  const scenario = processus[selection("scenarios")]
+  const technique = id("technique").getAttribute("aria-pressed") === "true"
+  const scenario = technique ? processus.technique : processus[selection("scenarios")]
   const format = selection("formats")
-  const aide = format === "texte" ? "Voici le détail de chaque chemin."
-    : "Cliquez sur une étape pour en savoir plus."
-  id("contexte").textContent = scenario.contexte + " " + aide
+  const explication = format === "simple" ? "Cliquez sur une activité pour l’ouvrir."
+    : technique ? "Les fonctions Python figurent dans les activités." : "17 repères pour un PDF, toutes branches comprises."
+  id("contexte").textContent = scenario.contexte + " " + explication
   id("legende").hidden = format === "texte"
   afficherProcessus(id("schema"), scenario, format, montrerEtape)
 }
@@ -48,11 +58,15 @@ for (const groupe of ["niveaux", "scenarios", "formats"]) {
         const [scenario, format] = vues[valeur]
         choisir("scenarios", scenario)
         choisir("formats", format)
-      }
-      afficher()
+        changerPlan(valeur === "expert")
+      } else if (groupe === "scenarios") changerPlan(false)
+      else afficher()
     }
   }
 }
+
+id("technique").onclick = () => changerPlan(true)
+id("metier").onclick = () => changerPlan(false)
 
 const total = 295435
 const montants = { original: 293265, identique: total, centime: total - 1, absent: null }
@@ -75,27 +89,87 @@ function simuler() {
   id("alerte-05").textContent = "05 · " + motif + "."
 }
 
-function centiemesDeMinute(champ) {
-  const valeur = id(champ).value.trim().replace(",", ".")
-  if (!valeur) return null
-  if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(valeur)) return NaN
-  return Math.round(Number(valeur) * 100)
+function estimerTemps() {
+  const gain = id("gain")
+  let ecarts
+  try {
+    ecarts = ecartsDeTemps(...["manuel", "sans", "avec"].map(mode => id("minutes-" + mode).value))
+  } catch (erreur) {
+    if (!(erreur instanceof RangeError)) throw erreur
+    gain.textContent = "Entrez un nombre positif ou nul, avec au plus six chiffres avant la virgule et deux après."
+    return
+  }
+  if (ecarts.every(valeur => valeur === null)) {
+    gain.textContent = "Saisissez au moins deux durées pour comparer les scénarios."
+    return
+  }
+  gain.replaceChildren()
+  const noms = ["A → B · Apport du logiciel", "B → C · Apport de l’IA", "A → C · Gain total"]
+  ecarts.forEach((valeur, i) => {
+    const ligne = document.createElement("span")
+    const resultat = document.createElement("strong")
+    if (valeur === null) resultat.textContent = "Durée manquante"
+    else if (valeur === 0) resultat.textContent = "Temps identique"
+    else {
+      const minutes = Math.abs(valeur).toLocaleString("fr-FR")
+      resultat.textContent = minutes + (valeur < 0 ? " min de plus" : " min de moins")
+      resultat.classList.toggle("surcout", valeur < 0)
+    }
+    ligne.append(noms[i], resultat)
+    gain.append(ligne)
+  })
 }
 
-function estimerTemps() {
-  const sans = centiemesDeMinute("minutes-sans")
-  const avec = centiemesDeMinute("minutes-avec")
-  const gain = id("gain")
-  if (Number.isNaN(sans) || Number.isNaN(avec)) {
-    gain.textContent = "Entrez un nombre positif ou nul, avec au plus six chiffres avant la virgule et deux après."
-  } else if (sans === null || avec === null) {
-    gain.textContent = "Saisissez les deux durées pour les comparer."
-  } else if (sans === avec) {
-    gain.textContent = "Temps de travail identique pour les deux méthodes."
-  } else {
-    const minutes = (Math.abs(sans - avec) / 100).toLocaleString("fr-FR")
-    gain.textContent = sans > avec ? "Gain estimé de " + minutes + " min sur le lot" : minutes + " min de plus avec IA"
+const moments = [
+  [3, "Classer le PDF", "Le numéro MB-1207 et le total à payer permettent de reconnaître une facture.",
+    "Le classement passe de la réception au modèle entre B et C."],
+  [10, "Lire le QR", "Montant encodé dans le QR",
+    "Le logiciel décode le QR sans modèle. Le gain apparaît déjà entre A et B."],
+  [11, "Relever le TTC", "Total imprimé sur la facture",
+    "En C, le modèle lit le PDF original. Le total doit rester indépendant du montant du QR."],
+  [12, "Comparer les montants", "Résultat du contrôle",
+    "En B et C, la même règle compare les deux montants au centime près."],
+  [16, "Inscrire la fiche", "Résultat dans le tableau",
+    "Une seule fiche est créée. Le statut OK ne déclenche aucun paiement."],
+]
+let position = 0
+
+function montrerMoment(index) {
+  position = index
+  const [numero, titre, valeur, explication] = moments[index]
+  const qr = id("qr-exemple").textContent
+  const ttc = francs(total)
+  const verdict = id("verdict").textContent
+  const valeurs = { 10: qr, 11: ttc, 12: verdict, 16: "MB-1207 · " + verdict }
+  id("action-suivi").textContent = "Étape " + numero + " · " + titre
+  id("valeur-suivi").textContent = valeur + (valeurs[numero] ? " · " + valeurs[numero] : "")
+  id("titre-suivi").textContent = id("cas").value === "original"
+    ? "Facture 05 · Menuiserie Berthoud & Fils SA" : "Facture 05 · Simulation du QR"
+  const lignes = []
+  for (const bouton of id("scenarios").querySelectorAll("button")) {
+    const etape = processus[bouton.dataset.id].reperes[numero]
+    const ligne = document.createElement("div")
+    const nom = bouton.querySelector(".scenario-titre").cloneNode(true)
+    const geste = document.createElement("span")
+    geste.textContent = etape.nom
+    ligne.append(nom, responsable(etape), geste)
+    lignes.push(ligne)
   }
+  id("roles-suivi").replaceChildren(...lignes)
+  id("bilan-suivi").textContent = explication
+  id("position-suivi").textContent = (index + 1) + " / " + moments.length
+  id("precedente").disabled = index === 0
+  id("suivante").textContent = index === moments.length - 1 ? "Terminer" : "Suivant"
+}
+
+id("rejouer").onclick = () => {
+  montrerMoment(0)
+  id("suivi").showModal()
+}
+id("precedente").onclick = () => montrerMoment(position - 1)
+id("suivante").onclick = () => {
+  if (position === moments.length - 1) id("suivi").close()
+  else montrerMoment(position + 1)
 }
 
 function ouvrirGuide() {

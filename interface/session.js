@@ -52,7 +52,7 @@ function afficher() {
   const courant = selection
   afficherFiche(id("fiche"), courant, {
     confirmer: type => demander([courant], type),
-    retirer: () => retirer(courant),
+    retirer: () => demanderRetrait(courant),
     lire: () => lire(courant),
     traiter: () => demander([courant]),
   }, occupe)
@@ -201,12 +201,32 @@ async function importer(fichiers) {
   afficher()
 }
 
+function demanderRetrait(doc) {
+  const fenetre = id("retrait")
+  id("piece-retrait").textContent = doc.fichier.name
+  id("confirmer-retrait").onclick = () => {
+    fenetre.close()
+    retirer(doc)
+  }
+  fenetre.showModal()
+}
+
+id("retrait").onclose = () => {
+  id("confirmer-retrait").onclick = null
+  id("piece-retrait").textContent = ""
+}
+
 function retirer(doc) {
+  const index = pieces.indexOf(doc)
+  if (index === -1 || occupe || doc.lecture) return
   URL.revokeObjectURL(doc.lien)
-  pieces.splice(pieces.indexOf(doc), 1)
-  if (!pieces.length) filtre = false
+  pieces.splice(index, 1)
+  if (!pieces.some(aRevoir)) filtre = false
+  selection = pieces[index] || pieces[index - 1] || null
   informer()
   afficher()
+  if (pieces.length) id("liste").querySelector(".actif button")?.focus()
+  else id("choisir").focus()
 }
 
 id("choisir").onclick = id("ajouter").onclick = () => entree.click()

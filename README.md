@@ -26,21 +26,31 @@ Ouvrez [la boîte de réception](http://localhost:8000). Si le port est déjà o
 3. Choisissez **Traiter ce PDF** pour essayer une seule pièce. La clé personnelle se saisit dans l’application. La validation lance l’appel si la demande vient du bouton de traitement. Chaque appel peut être facturé. Le tri transmet le texte à OpenAI. Seules les factures et les offres transmettent aussi le PDF pour l’extraction.
 4. Lancez les pièces restantes et sélectionnez **À vérifier**. Comparez le QR et le TTC du 05. Si le document est à trier à la main, choisissez son type et validez. La lecture reprend sans second appel de tri.
 
-La liste et les fiches restent dans l’onglet. Actualiser la page les efface et retire la clé. Le bouton **Clé en mémoire** permet aussi de l’oublier. Ce serveur est destiné à une démonstration locale avec les PDF fictifs de l’exercice.
+La liste et les fiches restent dans l’onglet. **Retirer** demande confirmation et laisse le fichier d’origine sur le disque. Actualiser la page efface la séance et la clé. Le bouton **Clé en mémoire** permet aussi de l’oublier. Ce serveur est destiné à une démonstration locale avec les PDF fictifs de l’exercice.
+
+Le montant du QR reste visible pour le contrôle. Dépliez **IBAN et référence du QR** ou **Texte du PDF** pour consulter le détail. Replier ces sections retire le contenu de la page affichée. Le PDF original contient toujours les informations de paiement, y compris quand le programme l’envoie à OpenAI.
 
 ## Explorer le parcours sans clé
 
 Dans la boîte de réception, ouvrez **Le parcours** ou accédez au [guide sur le serveur local](http://localhost:8000/#parcours). Le guide utilise un exemple fixe de la facture 05. Il ne lit pas les pièces de votre séance. Fermez-le avec **Retour à la boîte** ou la touche Échap pour retrouver la fiche sélectionnée.
 
 1. En **Débutant**, faites coïncider le montant du QR et le total imprimé, puis introduisez un écart d’un centime. Observez le statut.
-2. En **Moyen**, comparez **Sans IA** et **Avec IA**. Le premier schéma illustre le travail manuel de la réception. Dans la boîte, **Lire localement** se limite à afficher le texte et le QR.
-3. En **Expert**, suivez la branche **Facture** du schéma **Technique**. Ouvrez chaque activité pour retrouver les données reçues, le résultat et la fonction appelée.
+2. En **Moyen**, choisissez **Suivre la facture 05**. À chacun des cinq moments, comparez ce que font la réception, le logiciel et le modèle. Le dernier écran reprend le résultat de votre simulation du QR.
+3. En **Expert**, suivez la branche **Facture** du schéma **Technique · C**. Ouvrez chaque activité pour retrouver les données reçues, le résultat et la fonction appelée.
 
-Dans [la comparaison des processus](http://localhost:8000/#bpmn), les activités « Réception » demandent une action humaine. Les activités « Automatique » s’enchaînent sans intervention. Le bilan de l’exemple évolue quand vous changez le QR du 05. Les résultats de la boîte restent intacts.
+Dans [la comparaison des processus](http://localhost:8000/#bpmn), choisissez un scénario puis **Simplifié**, **Détaillé** ou **Texte**. Les trois parcours métier partagent 17 repères, toutes branches comprises. Une facture et une offre empruntent des branches différentes.
 
-Pour estimer le temps gagné, saisissez les minutes de travail de la réception pour les huit PDF avec chaque méthode. Incluez la vérification des alertes. Excluez les attentes pendant lesquelles l’équipe est libre de faire autre chose. L’application calcule l’écart entre les deux durées saisies.
+| Scénario | Travail de la réception | Ce que fait le programme |
+| --- | --- | --- |
+| A · Manuel | Trier, saisir et vérifier les huit PDF avec un lecteur de QR indépendant. | La réception remplit elle-même le tableau. |
+| B · Logiciel sans IA | Choisir le type et saisir les champs. | Lire le texte et le QR, contrôler la saisie et remplir le tableau. |
+| C · Logiciel + IA | Lancer le lot, confirmer les types incertains et examiner les alertes. | Confier le tri et le relevé des champs au modèle. Python décode le QR et calcule le statut. |
 
-Les trois processus existent en version simplifiée, détaillée ou en texte. Pour corriger une explication, consultez `interface/index.html` pour les trois niveaux et `interface/processus.js` pour les étapes des schémas.
+A et B servent à la comparaison. C décrit le traitement de la boîte. Le bouton **Lire localement** permet d’essayer uniquement la lecture du texte et du QR sans clé.
+
+Dans **Estimer le temps gagné par la réception**, saisissez au moins deux durées en minutes pour les mêmes huit PDF. Incluez la vérification des alertes. Excluez l’attente pendant laquelle l’équipe est libre de faire autre chose. Les écarts A → B, B → C et A → C indiquent respectivement l’apport du logiciel, celui de l’IA et le gain total. Aucune durée n’est présumée.
+
+Les leçons se trouvent dans `interface/index.html`, les étapes dans `interface/processus.js`, les schémas dans `interface/bpmn.js` et les simulations dans `interface/guide.js`.
 
 ## Suivre le traitement dans le code
 
@@ -80,6 +90,8 @@ Ces tests n’envoient aucun document à un service distant. Pour inclure les hu
 $env:LOT_PDF = Join-Path $HOME "Downloads/pipeline-documents.zip"
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
+
+Pour tester aussi les embranchements du guide, les rôles et le calcul des durées, lancez `node --test tests/guide.test.mjs` avec Node.js 24. Cette vérification est facultative. L’application fonctionne avec Python et les bibliothèques du projet.
 
 ## Organisation à trois
 

@@ -2,7 +2,8 @@ const accueil = "Réception"
 const local = "Python"
 
 function tache(nom, acteur, avant, apres, geste, source = "") {
-  return { nom, acteur, avant, apres, geste, source, humaine: acteur === accueil }
+  const role = acteur === accueil ? "humaine" : ["Decisions", "Responses"].includes(acteur) ? "ia" : "automatique"
+  return { nom, acteur, avant, apres, geste, source, role }
 }
 
 function choix(question, branches) {
@@ -40,7 +41,7 @@ const tri = choix("Texte exploitable ?", {
     "Par exemple, un scan peut ne contenir qu’une image. Python demande alors un tri manuel sans envoyer de texte à Decisions.",
     "pipeline.py · traiter()")],
 })
-const extraire = tache("Remplir la fiche", "Python et OpenAI", "Pièce classée", "Données adaptées au type",
+const extraire = tache("Relever les champs", "Responses", "Facture ou offre", "Données adaptées au type",
   "Pour une facture, Python commence par le QR. Responses reçoit ensuite le PDF des factures et des offres. Pour un autre courrier, la fiche conserve simplement le classement.",
   "pipeline.py · traiter()")
 const srcExtraction = "modele.py · extraire() → POST /v1/responses · input_file"
@@ -54,7 +55,7 @@ const courrier = tache("Classer le courrier", local, "Type « Autre »", "Fiche 
   "La pièce conserve son type et son nom. Aucun appel d’extraction ni décodage de QR n’est nécessaire.",
   "pipeline.py · traiter()")
 const verifier = tache("Contrôler la fiche", local, "Type et données relevées", "Statut et motifs éventuels",
-  "Pour une facture, Python vérifie notamment la présence de l’IBAN et de la référence, la devise et les montants. Le 05 a un écart de 21.70 CHF. Pour une offre, il contrôle la présence d’une validité et le contenu de chaque ligne.",
+  "Pour une facture, Python exige le même montant sur le QR et la facture. Il tolère 0.02 CHF d’arrondi sur HT + TVA. Pour une offre, il contrôle la validité renseignée et chaque ligne. Pour un autre courrier, le classement suffit.",
   "controle.py · controler()")
 const demanderApercu = tache("Demander un aperçu", accueil, "Pièce sélectionnée", "Demande de lecture locale",
   "Le bouton « Lire localement » montre le texte et le QR avant le traitement. Vous pouvez aussi lancer directement le lot.",
@@ -80,41 +81,93 @@ const format = tache("Valider le JSON", "modele.py", "Réponse structurée", "Ch
 const afficher = tache("Afficher la fiche", "Navigateur", "Fiche JSON renvoyée par app.py", "Une ligne et ses détails",
   "L’onglet associe le résultat au fichier, remplit le tableau et indique le motif d’une alerte. Ce statut n’autorise aucun paiement.",
   "app.py · repondre() → interface/session.js → interface/fiche.js · afficherResultat()")
-const branche = technique => choix("Quel type de pièce ?", {
-  Facture: technique ? [qr, facture, format] : [qr, facture],
-  Offre: technique ? [offre, format] : [offre],
-  Autre: [courrier],
-})
-const humain = choix("Quel type de pièce ?", {
-  Facture: [
-    tache("Lire les montants", accueil, "Corps de facture", "HT, TVA et TTC", "Recopier aussi le fournisseur, la date et le numéro de facture."),
-    tache("Comparer au QR", accueil, "Montant du QR et total", "Écart éventuel", "Lire le bulletin avec un lecteur de QR et vérifier le montant et les références sans ordonner de paiement."),
-  ],
-  Offre: [tache("Saisir les lignes", accueil, "Offre", "Date, validité et détail des prix", "Relever le fournisseur, puis la désignation, la quantité et le prix de chaque ligne.")],
-  Autre: [tache("Noter l’objet", accueil, "Autre courrier", "Référence de classement", "Identifier le destinataire dans l’hôtel et le motif du courrier.")],
-})
+const lirePdf = tache("Ouvrir le PDF", accueil, "Pièce reçue", "Texte lu à l’écran",
+  "La réception ouvre le PDF et repère les informations utiles sur les pages.")
+const consulter = tache("Vérifier le type", accueil, "Pièce ambiguë", "Type confirmé",
+  "La réception consulte le PDF complet. Elle reprend le parcours au choix du type une fois le doute levé.")
+const scanner = tache("Lire le QR", accueil, "Bulletin de paiement", "Montant, IBAN, référence",
+  "La réception utilise un lecteur indépendant et reporte les données à la main. Si le montant manque, elle le signale.")
+const saisirFacture = tache("Saisir la facture", accueil, "Corps de la facture", facture.apres,
+  "La réception recopie le TTC imprimé sur la facture, même si le montant figurant sur le bulletin est différent.")
+const saisirOffre = tache("Saisir l’offre", accueil, "PDF de l’offre", offre.apres,
+  "La réception relève le fournisseur, la date et la validité. Elle saisit la désignation, la quantité et le prix de chaque ligne.")
+const noter = tache("Noter le courrier", accueil, "Pièce classée « Autre »", "Nom et type",
+  "La réception inscrit les deux champs de base pour garder une trace du courrier.")
+const inscrire = tache("Compléter le tableau", accueil, "Document, champs et statut", "Une fiche au tableau",
+  "La réception recopie le résultat des contrôles et signale les écarts au responsable.")
+const saisirType = tache("Choisir le type", accueil, "Texte extrait", "Type choisi ou incertain",
+  "La réception lit le texte préparé par le logiciel. En cas de doute, elle revient au PDF original.")
+const preparerTexte = tache("Extraire le texte", "Logiciel", "PDF reçu", "Texte à l’écran",
+  "Le logiciel extrait le texte sans classer la pièce. Dans l’application, « Lire localement » permet d’essayer cette lecture sans clé.")
+const controleManuel = tache("Contrôler la fiche", accueil, "Champs recopiés et original", "Résultat des contrôles",
+  "La réception compare les montants au centime, vérifie HT et TVA, ou relit les lignes de l’offre. Elle note les informations manquantes.")
+
+function metier(version, contexte, simple) {
+  const a = version === "manuel"
+  const c = version === "assiste"
+  const acteur = a ? accueil : "Logiciel"
+  const reperes = {}
+  function definir(numero, contenu) {
+    reperes[numero] = { ...contenu, numero }
+    return reperes[numero]
+  }
+  function question(numero, nom, oui, non) {
+    return definir(numero, { ...choix(nom, { Oui: oui, Non: non }), acteur, role: a ? "humaine" : "automatique" })
+  }
+  const depart = definir(1, { nom: "PDF reçu" })
+  const texte = definir(2, a ? lirePdf : c ? ouvrir : preparerTexte)
+  const tri = definir(3, a ? classer : c ? trier : saisirType)
+  const doute = question(4, "Type certain ?", [], [definir(5, c ? manuel : consulter)])
+  const autre = definir(8, a ? noter : c ? courrier : { ...courrier, acteur, source: "" })
+  const devis = definir(9, c ? offre : saisirOffre)
+  const paiement = definir(10, a ? scanner : qr)
+  const entete = definir(11, c ? facture : saisirFacture)
+  const estOffre = question(7, "Offre ?", [devis], [autre])
+  const estFacture = question(6, "Facture ?", [paiement, entete], [estOffre])
+  const controle = definir(12, a ? controleManuel : verifier)
+  const alerte = definir(14, tache("À vérifier", acteur, "Écart ou donnée absente", "Statut et motif",
+    "Le motif accompagne la fiche. La réception consulte le document et peut contacter le fournisseur avant toute décision."))
+  const ok = definir(15, tache("OK", acteur, "Contrôles satisfaits", "Statut OK",
+    "Les contrôles prévus sont passés. Toute décision de paiement reste humaine."))
+  const bilan = question(13, "Contrôles satisfaits ?", [ok], [alerte])
+  const tableau = definir(16, a ? inscrire : c ? afficher : tache("Inscrire la fiche", acteur,
+    "Champs saisis et statut", "Une ligne par PDF", "Le logiciel rassemble les champs et le résultat du contrôle dans le tableau."))
+  const fin = definir(17, { nom: "Fiche au tableau", suite: "Une par PDF" })
+  return {
+    debut: a ? "PDF reçu" : "Lot reçu", contexte, simple, depart, fin, reperes,
+    detail: [texte, tri, doute, estFacture, controle, bilan, tableau],
+  }
+}
 
 export const processus = {
-  manuel: {
-    contexte: "Hors de l’application, la réception répète ces gestes pour chaque PDF.",
-    debut: "PDF reçu",
-    simple: [classer, saisir, revue],
-    detail: [tache("Ouvrir le document", accueil, "PDF reçu", "Document lisible", "Ouvrir le PDF et s’assurer que toutes les pages sont présentes."),
-      classer, humain, revue],
-  },
-  assiste: {
-    contexte: "Après le lancement, la réception intervient si le type est incertain ou si un contrôle échoue.",
-    debut: "Lot reçu",
-    simple: [lancer, trier, extraire, verifier],
-    detail: [importation, lancer, ouvrir, tri, types, branche(false), verifier, afficher],
-  },
+  manuel: metier("manuel",
+    "Scénario de comparaison. La réception fait chaque opération à la main, avec un lecteur indépendant pour le QR.",
+    [classer, saisir, revue]),
+  logiciel: metier("logiciel",
+    "Scénario de comparaison. Le logiciel lit le texte et le QR puis vérifie la saisie. Le bouton « Lire localement » permet déjà de tester la lecture.",
+    [preparerTexte, saisirType, saisir, verifier]),
+  assiste: metier("assiste",
+    "Dans l’application, la réception lance le lot et reprend les cas incertains. Python lit le QR et contrôle les données.",
+    [lancer, trier, extraire, verifier]),
   technique: {
-    contexte: "Le navigateur et Python traitent chaque PDF sans ressaisie. Un doute sur le type demande votre avis.",
+    contexte: "Scénario C, côté technique. Suivez les données du navigateur à Python et aux deux API.",
     debut: "Lot reçu",
     simple: [lancer, envoyer, traitement, verifier],
     detail: [importation, preparer, choix("Aperçu avant traitement ?", {
-      Oui: [demanderApercu, apercu],
-      Non: [],
-    }), lancer, envoyer, ouvrir, tri, types, branche(true), verifier, afficher],
+      Oui: [demanderApercu, apercu], Non: [],
+    }), lancer, envoyer, ouvrir, tri, types, choix("Quel type de pièce ?", {
+      Facture: [qr, facture, format], Offre: [offre, format], Autre: [courrier],
+    }), verifier, afficher],
   },
+}
+
+export function ecartsDeTemps(...saisies) {
+  const [a, b, c] = saisies.map(saisie => {
+    const valeur = saisie.trim().replace(",", ".")
+    if (!valeur) return null
+    if (!/^\d{1,6}(?:\.\d{1,2})?$/.test(valeur)) throw new RangeError("Durée invalide")
+    return Math.round(Number(valeur) * 100)
+  })
+  const gain = (avant, apres) => avant === null || apres === null ? null : (avant - apres) / 100
+  return [gain(a, b), gain(b, c), gain(a, c)]
 }

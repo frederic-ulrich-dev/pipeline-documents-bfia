@@ -32,9 +32,13 @@ class ServeurTest(unittest.TestCase):
     def requete(self, route="/api/apercu", corps=None, entetes=None, methode="POST"):
         connexion = HTTPConnection("127.0.0.1", self.port, timeout=5)
         try:
-            base = {"Origin": f"http://127.0.0.1:{self.port}",
-                    "Content-Type": "application/pdf", "X-Fichier": "pi%C3%A8ce.pdf"}
-            connexion.request(methode, route, self.pdf if corps is None else corps, base | (entetes or {}))
+            base = {}
+            if methode == "POST":
+                base = {"Origin": f"http://127.0.0.1:{self.port}",
+                        "Content-Type": "application/pdf", "X-Fichier": "pi%C3%A8ce.pdf"}
+                if corps is None:
+                    corps = self.pdf
+            connexion.request(methode, route, corps, base | (entetes or {}))
             rep = connexion.getresponse()
             self.assertEqual(rep.getheader("Cache-Control"), "no-store")
             return rep.status, rep.read()
@@ -54,7 +58,7 @@ class ServeurTest(unittest.TestCase):
         with patch("app.Modele") as modele:
             statut, page = self.requete("/", methode="GET")
             self.assertEqual(statut, 200)
-            for repere in ("Débutant", "Moyen", "Expert", "Sans IA", "Avec IA",
+            for repere in ("Débutant", "Moyen", "Expert", "Manuel", "Logiciel sans IA", "Logiciel + IA",
                            "Technique", "Simplifié", "Détaillé", "Texte", "BPMN"):
                 self.assertIn(repere, page.decode(), repere)
             for chemin in ("/guide.css", "/guide.js", "/bpmn.js", "/processus.js"):
@@ -66,9 +70,10 @@ class ServeurTest(unittest.TestCase):
         statut, page = self.requete("/", methode="GET")
         self.assertEqual(statut, 200)
         guide = page.decode()
-        for repere in ('id="bpmn"', "8 PDF à trier", "1 lot à lancer", "Estimer le temps gagné"):
+        for repere in ('id="bpmn"', "8 PDF un par un", "1 lot", "Suivre la facture 05",
+                       "Estimer le temps gagné", "Où vont les données", 'id="retrait"'):
             self.assertIn(repere, guide, repere)
-        for mode in ("sans", "avec"):
+        for mode in ("manuel", "sans", "avec"):
             champ = re.search(fr'<input\b[^>]*id="minutes-{mode}"[^>]*>', guide)
             self.assertIsNotNone(champ, mode)
             self.assertNotIn("value=", champ.group())

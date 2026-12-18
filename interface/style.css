@@ -160,6 +160,11 @@ code { font-size: 13px; }
 label { display: block; font-size: 14px; font-weight: 600; margin: 20px 0 6px; }
 input, select { width: 100%; min-width: 0; margin-bottom: 8px; }
 .manuel button { width: 100%; }
+#piece-retrait { font-weight: 600; overflow-wrap: anywhere; color: var(--encre); }
+#retrait .fin { flex-wrap: wrap; }
+.paiement .champs { margin: 0 0 10px; padding: 12px; border: 0; border-radius: 8px; background: var(--pale); }
+.paiement dl { grid-template-columns: auto minmax(0, 1fr); }
+details.paiement { margin-top: 8px; }
 @media (max-width: 1150px) {
   .large { width: 94%; }
   .paysage > div { background: linear-gradient(90deg,#f3f4ec 0% 40%,transparent 66%); }

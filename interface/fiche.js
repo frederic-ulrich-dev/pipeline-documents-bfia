@@ -71,11 +71,30 @@ function champs(titre, paires) {
   return bloc
 }
 
+function depliant(titre, contenu, classe) {
+  const details = creer("details", undefined, classe)
+  const resume = creer("summary", titre)
+  details.append(resume)
+  details.ontoggle = () => {
+    if (!details.open) resume.nextElementSibling?.remove()
+    else if (!resume.nextElementSibling) details.append(contenu())
+  }
+  return details
+}
+
+function coordonnees(qr) {
+  return depliant("IBAN et référence du QR", () => champs("Coordonnées de paiement", [
+    ["IBAN", qr.iban], ["Référence", qr.reference],
+  ]), "paiement")
+}
+
 function qrLocal(qr) {
   if (!qr) return creer("p", "Aucun QR-facture lisible.", "note")
-  return champs("QR-facture · lecture locale", [
-    ["Montant (" + (qr.devise || "—") + ")", montant(qr.montant)], ["IBAN", qr.iban], ["Référence", qr.reference],
+  const lecture = champs("QR-facture · lecture locale", [
+    ["Montant (" + (qr.devise || "—") + ")", montant(qr.montant)],
   ])
+  lecture.append(coordonnees(qr))
+  return lecture
 }
 
 function tableauOffre(lignes) {
@@ -113,7 +132,7 @@ function afficherResultat(zone, fiche) {
     zone.append(comparaison, champs("Facture", [
       ...communs, ["Numéro", piece.numero], ["HT (CHF)", montant(piece.ht)], ["TVA (CHF)", montant(piece.tva)],
     ]))
-    if (qr) zone.append(champs("Paiement · QR", [["IBAN", qr.iban], ["Référence", qr.reference]]))
+    if (qr) zone.append(coordonnees(qr))
   } else {
     zone.append(champs("Offre", [...communs, ["Validité", piece.validite]]), tableauOffre(piece.lignes))
   }
@@ -161,9 +180,7 @@ export function afficherFiche(zone, doc, actions, occupe) {
   const commandes = creer("div", undefined, "commandes")
   if (doc.apercu) {
     if (!doc.fiche?.donnees.qr) zone.append(qrLocal(doc.apercu.qr))
-    const details = creer("details")
-    details.append(creer("summary", "Texte du PDF"), creer("pre", doc.apercu.texte || "Aucun texte lisible."))
-    zone.append(details)
+    zone.append(depliant("Texte du PDF", () => creer("pre", doc.apercu.texte || "Aucun texte lisible.")))
   } else {
     commandes.append(action(doc.lecture ? "Lecture…" : "Lire localement", actions.lire))
   }

@@ -21,6 +21,7 @@
     <symbol id="piece" viewBox="0 0 24 24"><path d="M14 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V8zM14 2v6h6M8 13h8m-8 4h5"/></symbol>
     <symbol id="ouvrir" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3 10 14M9 5H4v15h15v-5"/></symbol>
     <symbol id="personne" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></symbol>
+    <symbol id="modele" viewBox="0 0 24 24"><circle cx="6" cy="5" r="3"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="12" r="3"/><path d="m9 6 6 4m0 4-6 4M6 8v8"/></symbol>
     <symbol id="machine" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
   </svg>
   <header>
@@ -166,37 +167,41 @@
           <h3 id="titre-schema" tabindex="-1">Le processus en BPMN</h3>
           <span id="origine-lot">Exemple des 8 PDF de l’exercice</span>
         </div>
-        <div class="comparatif">
-          <div>
-            <span>Sans IA · Réception</span>
-            <strong>8 PDF à trier un par un</strong>
-            <p>La réception classe les pièces, recopie les données utiles et compare les montants.</p>
-          </div>
-          <div>
-            <span>Avec IA · Traitement automatique</span>
-            <strong>1 lot à lancer</strong>
-            <p>Le programme enchaîne tri, saisie et contrôles. Pendant ce temps, la réception peut accueillir un client.</p>
-          </div>
+        <div id="scenarios" role="group" aria-label="Scénario à afficher dans le schéma">
+          <button data-id="manuel" aria-pressed="false" aria-controls="schema">
+            <span class="scenario-titre"><b>A</b>Manuel</span>
+            <span>La réception trie les 8 PDF un par un, recopie les champs et vérifie les montants.</span>
+          </button>
+          <button data-id="logiciel" aria-pressed="false" aria-controls="schema">
+            <span class="scenario-titre"><b>B</b>Logiciel sans IA</span>
+            <span>La réception classe et saisit. Le logiciel lit le QR, contrôle et remplit le tableau.</span>
+          </button>
+          <button data-id="assiste" aria-pressed="true" aria-controls="schema">
+            <span class="scenario-titre"><b>C</b>Logiciel + IA</span>
+            <span>La réception lance 1 lot et examine les alertes. Le modèle trie les PDF et relève les champs.</span>
+          </button>
+        </div>
+        <div class="ligne-guide cas-guide">
           <div id="bilan" aria-live="polite" aria-atomic="true">
-            <span>Retour à la réception</span>
-            <strong id="revues"></strong>
-            <p>04 · Montant absent du QR.<br><span id="alerte-05"></span></p>
+            <strong>Exemple C · <span id="revues"></span></strong>
+            <span>04 · Montant absent du QR. <span id="alerte-05"></span></span>
           </div>
+          <button id="rejouer" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#piece"/></svg>Suivre la facture 05</button>
         </div>
         <details id="temps">
           <summary>Estimer le temps gagné par la réception</summary>
-          <p id="aide-temps">Pour les mêmes 8 PDF, comptez les minutes de travail de la réception, vérifications comprises. Si vous pouvez faire autre chose pendant le traitement, excluez cette attente.</p>
+          <p id="aide-temps">Saisissez votre temps de travail en minutes pour les mêmes 8 PDF, vérifications comprises. Excluez l’attente pendant laquelle vous pouvez faire autre chose.</p>
           <div class="durees">
-            <label>Sans IA (min)<input id="minutes-sans" inputmode="decimal" autocomplete="off" aria-describedby="aide-temps"></label>
-            <label>Avec IA (min)<input id="minutes-avec" inputmode="decimal" autocomplete="off" aria-describedby="aide-temps"></label>
-            <output id="gain" for="minutes-sans minutes-avec" aria-live="polite"></output>
+            <label>A · Manuel<input id="minutes-manuel" inputmode="decimal" autocomplete="off" aria-describedby="aide-temps"></label>
+            <label>B · Logiciel sans IA<input id="minutes-sans" inputmode="decimal" autocomplete="off" aria-describedby="aide-temps"></label>
+            <label>C · Logiciel + IA<input id="minutes-avec" inputmode="decimal" autocomplete="off" aria-describedby="aide-temps"></label>
           </div>
+          <output id="gain" for="minutes-manuel minutes-sans minutes-avec" aria-live="polite"></output>
         </details>
         <div class="ligne-guide commandes-guide">
-          <div class="choix-guide" id="scenarios" role="group" aria-label="Processus à observer">
-            <button data-id="manuel" aria-pressed="false">Sans IA</button>
-            <button data-id="assiste" aria-pressed="true">Avec IA</button>
-            <button data-id="technique" aria-pressed="false">Technique</button>
+          <div class="choix-guide" id="plans" role="group" aria-label="Point de vue">
+            <button id="metier" aria-pressed="true">Métier</button>
+            <button id="technique" aria-pressed="false">Technique · C</button>
           </div>
           <div class="choix-guide" id="formats" role="group" aria-label="Format du schéma">
             <button data-id="simple" aria-pressed="true">Simplifié</button>
@@ -205,17 +210,38 @@
           </div>
         </div>
         <p id="contexte" aria-live="polite"></p>
-        <div id="schema"></div>
         <div class="legende" id="legende">
-          <span><i class="rond"></i>Début</span><span><i class="rectangle humaine"></i>Action de la réception</span>
-          <span><i class="rectangle automatique"></i>Étape automatique</span>
-          <span><i class="losange"></i>Choix ou réunion des chemins</span><span><i class="rond fin-flux"></i>Fin</span>
+          <span><i class="rectangle humaine"></i>Réception</span>
+          <span><i class="rectangle automatique"></i>Logiciel</span>
+          <span><i class="rectangle ia"></i>Modèle IA</span>
+          <span><i class="losange"></i>Choix ou réunion des chemins</span>
         </div>
+        <div id="schema"></div>
         <details class="lire-bpmn"><summary>Comment lire un schéma BPMN ?</summary>
           <p>BPMN est une notation pour représenter un processus. Suivez les flèches à partir du cercle fin. Chaque rectangle indique une tâche et son responsable. Au losange marqué d’une croix, suivez une seule branche selon la réponse. Un second losange peut réunir les chemins. Un cercle épais termine le parcours.</p>
           <p>Les activités d’appel à OpenAI représentent les demandes du programme à un service externe. Changer de vue ne lance aucun traitement. « OK » indique que les contrôles prévus sont passés. La décision de payer reste humaine.</p>
         </details>
+        <details class="lire-bpmn"><summary>Où vont les données de la facture 05 ?</summary>
+          <p><strong>Dans le guide</strong>, les chiffres de la menuiserie servent d’exemple. Changer le QR ou le scénario ne lit aucune pièce de la boîte et ne consomme aucun crédit.</p>
+          <p><strong>Sur votre ordinateur</strong>, « Lire localement » confie le PDF à Python. Il en extrait le texte et décode le QR. La fiche reste dans l’onglet jusqu’au retrait de la pièce, au rechargement ou à la fermeture de la page.</p>
+          <p><strong>Chez OpenAI</strong>, lors du traitement automatique, Decisions reçoit le texte pour le tri. Responses reçoit ensuite le PDF complet de la facture, bulletin de paiement compris. Replier les coordonnées dans la fiche les cache à l’écran, sans modifier le document envoyé.</p>
+        </details>
       </section>
+    </div>
+  </dialog>
+  <dialog id="suivi" aria-labelledby="titre-suivi">
+    <button class="icone quitter" aria-label="Fermer le suivi" autofocus><svg><use href="#fermer"/></svg></button>
+    <small id="titre-suivi">Facture 05 · Menuiserie Berthoud &amp; Fils SA</small>
+    <div aria-live="polite" aria-atomic="true">
+      <h2 id="action-suivi"></h2>
+      <p id="valeur-suivi"></p>
+      <div id="roles-suivi"></div>
+      <p id="bilan-suivi"></p>
+    </div>
+    <div class="fin">
+      <button id="precedente">Précédent</button>
+      <span id="position-suivi"></span>
+      <button id="suivante" class="primaire">Suivant</button>
     </div>
   </dialog>
   <dialog id="etape" aria-labelledby="nom-etape">
@@ -225,6 +251,15 @@
     <p id="geste"></p>
     <dl><dt>Entrée</dt><dd id="avant"></dd><dt>Résultat</dt><dd id="apres"></dd></dl>
     <code id="source"></code>
+  </dialog>
+  <dialog id="retrait" aria-labelledby="titre-retrait" aria-describedby="piece-retrait">
+    <h2 id="titre-retrait">Retirer cette pièce ?</h2>
+    <p id="piece-retrait"></p>
+    <p>La pièce et sa fiche quitteront la séance. Le PDF d’origine restera sur votre disque.</p>
+    <div class="fin">
+      <button class="quitter" autofocus>Annuler</button>
+      <button class="primaire" id="confirmer-retrait">Retirer la pièce</button>
+    </div>
   </dialog>
   <dialog id="confirmation" aria-labelledby="titre-vider">
     <h2 id="titre-vider">Vider la liste ?</h2>

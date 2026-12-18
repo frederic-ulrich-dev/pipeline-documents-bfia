@@ -13,8 +13,17 @@ function liaison() {
   return fleche
 }
 
-function evenement(nom, suite = "") {
-  const borne = creer("div", "borne")
+function numero(element, etape) {
+  if (etape.numero) {
+    element.dataset.numero = etape.numero
+    element.append(creer("span", "numero", String(etape.numero).padStart(2, "0")))
+  }
+  return element
+}
+
+function evenement(etape) {
+  const { nom, suite } = etape
+  const borne = numero(creer("div", "borne"), etape)
   const cercle = creer("i", suite ? "rond fin-flux" : "rond")
   cercle.setAttribute("aria-hidden", "true")
   const libelle = creer("span", "", nom)
@@ -23,43 +32,51 @@ function evenement(nom, suite = "") {
   return borne
 }
 
-function porte(question) {
-  const cadre = creer("div", "porte")
+function porte(etape = {}) {
+  const cadre = numero(creer("div", "porte"), etape)
   const losange = creer("i", "losange")
   losange.setAttribute("aria-hidden", "true")
-  if (question) cadre.append(creer("span", "", question))
+  if (etape.question) cadre.append(creer("span", "", etape.question))
   else cadre.append(creer("span", "hors-vue", "Reprise du chemin commun"))
   cadre.append(losange)
   return cadre
 }
 
-function responsable(tache) {
-  const role = creer("span", "responsable", tache.humaine ? tache.acteur : "Automatique")
-  role.prepend(icone(tache.humaine ? "personne" : "machine"))
+const acteurs = {
+  humaine: ["Réception", "personne"],
+  automatique: ["Logiciel", "machine"],
+  ia: ["Modèle IA", "modele"],
+}
+
+export function responsable(tache) {
+  const [nom, symbole] = acteurs[tache.role]
+  const role = creer("span", "responsable " + tache.role, nom)
+  role.prepend(icone(symbole))
   return role
 }
 
 function activite(tache, ouvrir) {
-  const bouton = creer("button", tache.humaine ? "tache humaine" : "tache automatique")
+  const bouton = numero(creer("button", "tache " + tache.role), tache)
   bouton.type = "button"
   bouton.setAttribute("aria-haspopup", "dialog")
   bouton.append(responsable(tache), creer("strong", "", tache.nom))
-  if (!tache.humaine) bouton.append(creer("small", "", tache.acteur))
+  if (tache.role !== "humaine" && tache.acteur !== "Logiciel") bouton.append(creer("small", "", tache.acteur))
   bouton.onclick = () => ouvrir(tache)
   return bouton
 }
 
-function embranchement(etape, ouvrir) {
+function noeud(etape, ouvrir) {
+  if (!etape.branches) return activite(etape, ouvrir)
   const bloc = creer("div", "embranchement")
   const voies = creer("div", "voies")
   for (const [condition, taches] of Object.entries(etape.branches)) {
     const voie = creer("div", "voie")
     voie.append(creer("b", "condition", condition))
-    for (const tache of taches) voie.append(liaison(), activite(tache, ouvrir))
+    for (const tache of taches) voie.append(liaison(), noeud(tache, ouvrir))
     voie.append(creer("div", "raccord"))
     voies.append(voie)
   }
-  bloc.append(porte(etape.question), voies, liaison(), porte())
+  bloc.append(porte(etape), voies, liaison(), porte())
   return bloc
 }
 
@@ -68,10 +85,10 @@ function resultats() {
   const issues = creer("div", "voies")
   for (const [label, statut, suite] of [["Non", "OK", "Sans reprise"], ["Oui", "À vérifier", "Par la réception"]]) {
     const voie = creer("div", "voie")
-    voie.append(creer("b", "condition", label), liaison(), evenement(statut, suite))
+    voie.append(creer("b", "condition", label), liaison(), evenement({ nom: statut, suite }))
     issues.append(voie)
   }
-  sortie.append(porte("Anomalie ?"), issues)
+  sortie.append(porte({ question: "Anomalie ?" }), issues)
   return sortie
 }
 
@@ -79,7 +96,9 @@ function liste(etapes) {
   const groupe = creer("ol", "transcription")
   for (const etape of etapes) {
     const ligne = creer("li")
+    if (etape.numero) ligne.value = etape.numero
     if (etape.branches) {
+      if (etape.role) ligne.append(responsable(etape))
       ligne.append(creer("strong", "", etape.question))
       for (const [condition, taches] of Object.entries(etape.branches)) {
         const suite = creer("div", "alternative")
@@ -87,8 +106,8 @@ function liste(etapes) {
         ligne.append(suite)
       }
     } else {
-      ligne.className = etape.humaine ? "humaine" : "automatique"
-      const titre = etape.humaine ? etape.nom : etape.nom + " · " + etape.acteur
+      const titre = etape.role === "humaine" || etape.acteur === "Logiciel"
+        ? etape.nom : etape.nom + " · " + etape.acteur
       ligne.append(responsable(etape), creer("strong", "", titre),
         creer("p", "", etape.geste), creer("p", "passage", etape.avant + " → " + etape.apres))
       if (etape.source) ligne.append(creer("code", "", etape.source))
@@ -100,15 +119,18 @@ function liste(etapes) {
 
 export function afficherProcessus(zone, processus, format, ouvrir) {
   if (format === "texte") {
-    zone.replaceChildren(creer("p", "intro", "Début du parcours · " + processus.debut), liste(processus.detail),
+    const debut = processus.depart ? "1. PDF reçu" : processus.debut
+    zone.replaceChildren(creer("p", "intro", "Début du parcours · " + debut), liste(processus.detail),
+      creer("strong", "fin-texte", processus.fin ? "17. " + processus.fin.nom : "Fin du traitement"),
       creer("p", "conclusion", "Si un contrôle échoue, la réception examine l’alerte et reprend le PDF. Sinon, la fiche est classée OK. Aucun paiement ne part de l’application."))
     return
   }
   const dessin = creer("div", "trajet " + format)
-  dessin.append(evenement(processus.debut))
+  const complet = format === "detail" && processus.reperes
+  dessin.append(evenement(complet ? processus.depart : { nom: processus.debut }))
   for (const etape of processus[format]) {
-    dessin.append(liaison(), etape.branches ? embranchement(etape, ouvrir) : activite(etape, ouvrir))
+    dessin.append(liaison(), noeud(etape, ouvrir))
   }
-  dessin.append(liaison(), resultats())
+  dessin.append(liaison(), complet ? evenement(processus.fin) : resultats())
   zone.replaceChildren(dessin)
 }
