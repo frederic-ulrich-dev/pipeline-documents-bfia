@@ -1,0 +1,146 @@
+import argparse
+import json
+import re
+import threading
+import time
+from collections import deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote
+
+from lecture import MAX_OCTETS, Document, PdfInvalide, lire_qr
+from lot import ouvrir_lot
+from modele import ErreurModele, Modele
+from pipeline import traiter
+
+
+INTERFACE = Path(__file__).parent / "interface"
+RESSOURCES = {
+    "/": ("index.html", "text/html"),
+    "/style.css": ("style.css", "text/css"),
+    "/session.js": ("session.js", "text/javascript"),
+    "/fiche.js": ("fiche.js", "text/javascript"),
+    "/alpes.svg": ("alpes.svg", "image/svg+xml"),
+    "/sapin.svg": ("sapin.svg", "image/svg+xml"),
+}
+
+
+class Serveur(ThreadingHTTPServer):
+    def __init__(self, port):
+        super().__init__(("127.0.0.1", port), Requete)
+        self.acces = threading.Lock()
+        self.lectures = threading.BoundedSemaphore(2)
+        self.requetes = {route: deque() for route in ("/api/traiter", "/api/apercu", "/api/lot")}
+
+    def autoriser(self, route):
+        with self.acces:
+            maintenant = time.monotonic()
+            demandes = self.requetes[route]
+            while demandes and demandes[0] <= maintenant - 60:
+                demandes.popleft()
+            if len(demandes) >= (30 if route == "/api/traiter" else 60):
+                return False
+            demandes.append(maintenant)
+            return True
+
+    def handle_error(self, request, client_address):
+        print("Connexion interrompue.", flush=True)
+
+
+class Requete(BaseHTTPRequestHandler):
+    timeout = 20
+
+    def log_message(self, *args):
+        return
+
+    def repondre(self, code, corps, mime="application/json"):
+        if mime == "application/json":
+            corps = json.dumps(corps, ensure_ascii=True).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(corps)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Content-Security-Policy", "default-src 'self'; base-uri 'none'; "
+                         "form-action 'none'; object-src 'none'; frame-ancestors 'none'")
+        self.end_headers()
+        self.wfile.write(corps)
+
+    def erreur(self, code, message):
+        self.repondre(code, {"erreur": message})
+
+    def hote_local(self):
+        port = self.server.server_port
+        return self.headers.get("Host") in (f"localhost:{port}", f"127.0.0.1:{port}")
+
+    def do_GET(self):
+        if not self.hote_local():
+            return self.erreur(403, "Accès local uniquement.")
+        if self.path not in RESSOURCES:
+            return self.erreur(404, "Page inconnue.")
+        fichier, mime = RESSOURCES[self.path]
+        try:
+            contenu = (INTERFACE / fichier).read_bytes()
+        except OSError:
+            return self.erreur(404, "Fichier de l’interface introuvable.")
+        self.repondre(200, contenu, mime)
+
+    def do_POST(self):
+        if not self.hote_local() or self.headers.get("Origin") != f"http://{self.headers['Host']}":
+            return self.erreur(403, "Origine refusée.")
+        if self.path not in self.server.requetes:
+            return self.erreur(404, "Traitement inconnu.")
+        attendu = "application/zip" if self.path == "/api/lot" else "application/pdf"
+        if self.headers.get_content_type() != attendu:
+            return self.erreur(415, "Format de fichier inattendu.")
+        if "Transfer-Encoding" in self.headers or len(self.headers.get_all("Content-Length", [])) != 1:
+            return self.erreur(400, "Longueur du fichier requise.")
+        taille = self.headers["Content-Length"]
+        if not re.fullmatch(r"[0-9]{1,9}", taille) or not 0 < int(taille) <= MAX_OCTETS:
+            return self.erreur(413, "Fichier vide ou trop volumineux. Limite de 8 Mo.")
+        cle = self.headers.get("Authorization", "")
+        if self.path == "/api/traiter" and not re.fullmatch(r"Bearer [!-~]{8,512}", cle):
+            return self.erreur(401, "Renseignez votre clé OpenAI.")
+        nature = self.headers.get("X-Type")
+        if nature not in (None, "facture", "offre", "autre"):
+            return self.erreur(400, "Type de document inconnu.")
+        if not self.server.autoriser(self.path) or not self.server.lectures.acquire(blocking=False):
+            return self.erreur(429, "Trop de demandes. Réessayez dans une minute.")
+        try:
+            contenu = self.rfile.read(int(taille))
+            if len(contenu) != int(taille):
+                return self.erreur(400, "Transfert du PDF incomplet.")
+            if self.path == "/api/lot":
+                return self.repondre(200, ouvrir_lot(contenu))
+            doc = Document.ouvrir(unquote(self.headers.get("X-Fichier", "")), contenu)
+            if self.path == "/api/apercu":
+                resultat = {"texte": doc.texte, "qr": lire_qr(doc.pdf)}
+            else:
+                resultat = traiter(doc, Modele(cle.removeprefix("Bearer ")), nature)
+        except PdfInvalide as erreur:
+            return self.erreur(422, str(erreur))
+        except ErreurModele as erreur:
+            statut = erreur.statut if erreur.statut in (401, 403, 404, 422, 429) else 502
+            return self.erreur(statut, str(erreur))
+        except Exception:
+            return self.erreur(500, "Lecture interrompue. Vérifiez cette pièce avant de réessayer.")
+        finally:
+            self.server.lectures.release()
+        self.repondre(200, resultat)
+
+
+def creer_serveur(port=8000):
+    return Serveur(port)
+
+
+if __name__ == "__main__":
+    arguments = argparse.ArgumentParser(description="Boîte de réception locale")
+    arguments.add_argument("--port", default=8000, type=int)
+    with creer_serveur(arguments.parse_args().port) as serveur:
+        print(f"Ouvrez http://localhost:{serveur.server_port} · Ctrl+C pour arrêter", flush=True)
+        try:
+            serveur.serve_forever()
+        except KeyboardInterrupt:
+            pass

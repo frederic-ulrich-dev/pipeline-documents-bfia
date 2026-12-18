@@ -3,6 +3,9 @@ from datetime import date
 from decimal import Decimal
 
 
+TOLERANCE_ARRONDI = Decimal("0.02")
+
+
 def texte(valeur):
     return isinstance(valeur, str) and bool(valeur.strip())
 
@@ -26,9 +29,14 @@ def montant(valeur):
 def verifier_facture(facture, qr):
     if not texte(facture.get("numero")):
         yield "Numéro de facture absent"
-    for champ in ("ht", "tva", "ttc"):
-        if montant(facture.get(champ)) is None:
+    sommes = {champ: montant(facture.get(champ)) for champ in ("ht", "tva", "ttc")}
+    for champ, valeur in sommes.items():
+        if valeur is None:
             yield f"Montant {champ.upper()} absent ou invalide"
+    if None not in sommes.values():
+        ecart = abs(sommes["ht"] + sommes["tva"] - sommes["ttc"])
+        if ecart > TOLERANCE_ARRONDI:
+            yield f"HT + TVA et TTC diffèrent de {ecart:.2f} CHF"
     if not qr:
         yield "QR-facture absent ou illisible"
         return
@@ -36,7 +44,7 @@ def verifier_facture(facture, qr):
         yield "IBAN absent du QR"
     if not texte(qr.get("reference")):
         yield "Référence absente du QR"
-    paiement, total = montant(qr.get("montant")), montant(facture.get("ttc"))
+    paiement, total = montant(qr.get("montant")), sommes["ttc"]
     if paiement is None:
         yield "Montant du QR absent ou invalide"
     elif qr.get("devise") != "CHF":

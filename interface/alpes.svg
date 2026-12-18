@@ -1,0 +1,60 @@
+<svg viewBox="0 0 840 360" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ciel" x2="0" y2="1">
+      <stop stop-color="#dbe7df"/><stop offset=".65" stop-color="#f6efd9"/>
+    </linearGradient>
+    <linearGradient id="brume">
+      <stop stop-color="#f3f4ec"/><stop offset=".18" stop-color="#f3f4ec" stop-opacity=".89"/>
+      <stop offset=".43" stop-color="#f3f4ec" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="traits" width="5" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(34)">
+      <path d="M1 0v7" stroke="#395f55" stroke-width="1" opacity=".35"/>
+    </pattern>
+    <path id="pin" d="M0 0h2v-13l16 5-5-6 4-1-10-9 8 2-9-11 5 1-6-9 4 1-6-10 4 3-5-14 2 1-4-19-3 16 1 2-5 12 4-2-6 10 4-1-8 12 6-3-8 11 8-2-10 12 7-2-5 6L0-13z"/>
+    <g id="pins">
+      <use href="#pin" transform="scale(.65 .68)"/><use href="#pin" transform="translate(13 0) scale(.49 .84)"/>
+      <use href="#pin" transform="translate(30 0) scale(.62 .59)"/><use href="#pin" transform="translate(44 1) scale(.42 .8)"/>
+      <use href="#pin" transform="translate(57 0) scale(.8 1.13)"/><use href="#pin" transform="translate(75 1) scale(.65 .9)"/>
+    </g>
+    <g id="chalet">
+      <path fill="#f8f1d9" d="M0 0v-19l19-11 18 13V0z"/><path fill="#61887b" d="M37 0v-18h18V0z"/>
+      <path fill="#284f46" d="m-5-17 23-16h19l23 16H35L18-28-2-15zM7-14h5v6H7zm16 0h5v6h-5zm-8 7h5v7h-5z"/>
+    </g>
+    <path id="pic" d="m118 228 105-50 42-27 10 2 18-9 17-20 19-8 33-29 10 3 14-12 7 3 3 19 22 25 9 1 7-6 13 15 27 10 40-33 10-15 12-7 10-14 10-2 14-23 11 1 17 21 8 2 9 19 17 9 24 35 18-4 7 5 20-18 13 6 16 21 38 13 54 75z"/>
+  </defs>
+  <path fill="url(#ciel)" d="M0 0h840v360H0z"/>
+  <circle cx="465" cy="104" r="49" fill="#e6ae67"/>
+  <g fill="#fffdf2" opacity=".7">
+    <path d="m236 75 46-3 30 1 20-3 49 4-46 1-40 3zM592 56l48-4 20-6 27 4 32 2 22 5h-70zM353 116l54-4 19 3 39 2-68 2z"/>
+  </g>
+  <path fill="#afc5b8" d="m80 230 210-54 82-41 52 5 39-24 29 8 132 18 87-29 28-18 12 3 20-12 33 29 36 13v165H80z"/>
+  <use href="#pic" fill="#84a69b"/>
+  <use href="#pic" fill="url(#traits)"/>
+  <path fill="#fffdf2" d="m210 185 55-34 10 2 18-9 17-20 19-8 33-29 10 3 14-12 7 3-4 17-2-9-17 17-17 10 9-16-42 45 11-23-19 19 1-10-17 25-20 9 6-9-14 6-4-6zm212-55 12-10 13 15 27 10 40-33 10-15 12-7 10-14 10-2 14-23 11 1-8 21-19 16 1-10-15 29-9 3-27 31 5-16-35 37 5-15-14 4-23-13-4 9-4-21zm158-72 15 18 7 20 12 6 22 42-30-37-5 1-11-24-15 10 8-17z"/>
+  <path fill="#507c71" d="m199 225 121-46 40-39-17 25 44-57-12 39 14-13-3 13 34 29 30-12-10 16 36 16 42-45-11 5 30-36-6 26 25-27-8 26 37-54-10 32 15-6-3 25 34 40 21 9 17-7 26 6 52-28 103 74v59H200z"/>
+  <path fill="#d0d9bc" d="M0 277c94-43 192-76 276-76 80 0 95 12 144 16 73 8 133-6 215-34 61-21 123-30 205-34v211H0z"/>
+  <path fill="#95ad8c" d="M945 175Q802 128 644 198c-87 40-121 32-196 39-86 7-142 32-202 70l594 42z"/>
+  <path fill="#679280" d="M840 183c-107 17-184 53-271 66-71 10-105 6-186 34l-102 55 559 22z"/>
+  <path fill="#f4e7bb" d="M512 226c-37 13-111 17-102 25 12 10 181-7 170 11-8 14-138 45-100 98h-65c-23-49 111-82 143-96 33-15-162 4-158-14 3-11 71-12 112-24z"/>
+  <use href="#chalet" transform="translate(514 238) scale(.55)"/>
+  <use href="#chalet" transform="translate(555 233) scale(.83)"/>
+  <use href="#chalet" transform="translate(608 224) scale(.48)"/>
+  <g fill="#396c60">
+    <use href="#pins" transform="translate(625 233) scale(.55 .5)"/><use href="#pins" transform="translate(656 231) scale(.65 .66)"/>
+    <use href="#pins" transform="translate(704 224) scale(.85 .75)"/><use href="#pins" transform="translate(778 214) scale(1 .95)"/>
+    <use href="#pins" transform="translate(299 240) scale(.65 .45)"/><use href="#pins" transform="translate(344 237) scale(.6 .63)"/>
+    <path d="M0 212c206-6 235 50 327 25s113 36 151 68l-31 55H0zM840 190Q718 200 563 311l-40 49h317z"/>
+  </g>
+  <g fill="#20564c">
+    <use href="#pins" transform="translate(600 322) scale(1 .86)"/><use href="#pins" transform="translate(685 293) scale(1.2 1.65)"/>
+    <use href="#pins" transform="translate(775 267) scale(1.2 1.35)"/><use href="#pins" transform="translate(213 327) scale(1.3 1.4)"/>
+    <use href="#pins" transform="translate(296 341) scale(1.25 1.15)"/>
+    <path d="M0 327q235-102 458 33H0zm840-110Q688 239 499 360h341z"/>
+  </g>
+  <g fill="#133f39">
+    <use href="#pins" transform="translate(644 359) scale(1.8 1.36)"/><use href="#pin" transform="translate(816 315) scale(3 3.4)"/>
+    <use href="#pin" transform="translate(740 366) scale(2.4 2.5)"/>
+    <path d="M840 282q-94 11-219 78h219z"/>
+  </g>
+  <path fill="url(#brume)" d="M0 0h840v360H0z"/>
+</svg>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boîte de réception · Hôtel Les Mélèzes</title>
+  <link rel="icon" href="/sapin.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/session.js"></script>
+</head>
+<body>
+  <svg class="symboles" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="livre" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
+    <symbol id="verrou" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="saisie" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="m12 11 9-9m-4 4 3 3m-6 0 2 2"/></symbol>
+    <symbol id="ajout" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="import" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 14v5q0 2 2 2h14q2 0 2-2v-5"/></symbol>
+    <symbol id="fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="piece" viewBox="0 0 24 24"><path d="M14 2H6q-2 0-2 2v16q0 2 2 2h12q2 0 2-2V8zM14 2v6h6M8 13h8m-8 4h5"/></symbol>
+    <symbol id="ouvrir" viewBox="0 0 24 24"><path d="M14 3h7v7M21 3 10 14M9 5H4v15h15v-5"/></symbol>
+  </svg>
+  <header>
+    <div class="large bande">
+      <div class="identite"><img src="/sapin.svg" alt="" width="46" height="46">
+        <div>Les Mélèzes<small>Hôtel · Champéry</small></div>
+      </div>
+      <nav aria-label="Outils">
+        <button class="discret" id="guide" aria-label="Le parcours"><svg><use href="#livre"/></svg><span>Le parcours</span></button>
+        <button id="reglages"><svg><use href="#saisie"/></svg><span>Clé OpenAI</span></button>
+      </nav>
+    </div>
+  </header>
+  <main class="large">
+    <div class="titre">
+      <h1>Boîte de réception</h1>
+      <div id="actions" hidden>
+        <button id="ajouter"><svg><use href="#ajout"/></svg>Ajouter</button>
+        <button class="primaire" id="lancer">Traiter</button>
+      </div>
+    </div>
+    <input id="fichiers" type="file" multiple accept=".pdf,.zip" hidden>
+    <p id="message" role="status" aria-live="polite"></p>
+    <div id="accueil">
+      <section class="paysage" aria-labelledby="depot">
+        <div>
+          <h2 id="depot">Déposez vos documents ici</h2>
+          <p>Glissez vos PDF ou l’archive ZIP de l’exercice. <br>Vous pourrez les consulter avant de lancer le tri.</p>
+          <button id="choisir" class="primaire"><svg><use href="#import"/></svg>Choisir des fichiers</button>
+          <small>20 PDF au maximum · 8 Mo par fichier</small>
+        </div>
+      </section>
+      <section class="etapes" aria-label="Les étapes du traitement">
+        <article><b>01</b><div><h3>Trier</h3><p>Le texte permet de reconnaître une facture, une offre ou un autre courrier.</p></div></article>
+        <article><b>02</b><div><h3>Lire</h3><p>Le programme décode le QR de la facture. Le modèle extrait les champs du PDF.</p></div></article>
+        <article><b>03</b><div><h3>Contrôler</h3><p>Python compare les montants et signale les informations à vérifier.</p></div></article>
+      </section>
+    </div>
+    <section id="bureau" hidden aria-label="Documents importés">
+      <div class="registre">
+        <div class="outils">
+          <div class="filtres" aria-label="Filtrer les documents">
+            <button id="tous" aria-pressed="true">Tous</button>
+            <button id="filtre" aria-pressed="false">À vérifier</button>
+          </div>
+          <button id="vider" class="discret">Vider la liste</button>
+        </div>
+        <table class="documents" aria-label="Pièces reçues">
+          <thead><tr><th>Document</th><th>Type</th><th>TTC (CHF)</th><th>Statut</th></tr></thead>
+          <tbody id="liste"></tbody>
+        </table>
+        <p id="vide" hidden>Aucune pièce à vérifier.</p>
+      </div>
+      <aside id="fiche" aria-label="Fiche du document"></aside>
+    </section>
+    <footer><svg><use href="#verrou"/></svg><span>Les fichiers restent sur cet ordinateur jusqu’au lancement du traitement. L’onglet garde la clé en mémoire jusqu’à son actualisation ou sa fermeture.</span></footer>
+  </main>
+  <dialog id="acces" aria-labelledby="titre-cle">
+    <form id="configuration" autocomplete="off">
+      <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
+      <h2 id="titre-cle">Clé OpenAI</h2>
+      <p id="but"></p>
+      <p>Le tri envoie le texte à OpenAI. Pour les factures et les offres, l’extraction envoie aussi le PDF. Ces appels peuvent être facturés sur votre compte.</p>
+      <label for="cle">Clé personnelle</label>
+      <input type="password" id="cle" placeholder="Coller la clé ici" autocomplete="off" required minlength="8" maxlength="512" spellcheck="false">
+      <small id="avis-cle" role="status">La clé reste en mémoire pour cette séance.</small>
+      <div class="fin">
+        <button type="button" class="discret" id="oublier" hidden>Oublier la clé</button>
+        <button class="primaire" type="submit">Valider</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="aide" aria-labelledby="titre-aide">
+    <button class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
+    <h2 id="titre-aide">Le parcours d’un PDF</h2>
+    <p>Le navigateur affiche la liste. Le serveur Python de cet ordinateur traite chaque pièce séparément.</p>
+    <ol>
+      <li><strong>Ouvrir le document</strong> · <code>lecture.py</code><p>La bibliothèque pypdfium2 récupère le texte des pages. « Lire localement » montre ce texte et cherche un QR sans contacter OpenAI.</p></li>
+      <li><strong>Trier</strong> · <code>modele.py</code><p>Decisions reçoit le texte. Vous choisissez le type en cas de doute, si le score est inférieur à 80 % ou si la page ne contient aucun texte lisible.</p></li>
+      <li><strong>Lire la pièce</strong> · <code>pipeline.py</code><p>Pour une facture, zxing-cpp décode d’abord le QR sur votre ordinateur. Pour une facture ou une offre, Responses reçoit le PDF et renvoie les champs demandés dans un format imposé. Pour les autres courriers, le traitement s’arrête après le tri.</p></li>
+      <li><strong>Vérifier</strong> · <code>controle.py</code><p>Le montant du QR doit égaler le TTC au centime. La somme HT + TVA tolère un arrondi de 0.02 CHF. Pour une offre, chaque ligne doit avoir une désignation, une quantité et un prix.</p></li>
+    </ol>
+    <p class="note">Le serveur local <code>app.py</code> renvoie une fiche au tableau. Les appels distants utilisent gpt-6-luna.</p>
+  </dialog>
+  <dialog id="confirmation" aria-labelledby="titre-vider">
+    <h2 id="titre-vider">Vider la liste ?</h2>
+    <p>Les fiches de cette séance seront retirées. Les fichiers d’origine resteront sur votre disque.</p>
+    <div class="fin"><button class="quitter">Annuler</button><button class="primaire" id="confirmer">Vider la liste</button></div>
+  </dialog>
+</body>
+</html>

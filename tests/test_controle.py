@@ -37,6 +37,14 @@ class ControleTest(unittest.TestCase):
         self.qr["montant"] = "1568.94"
         self.assertIn("0.01 CHF", self.verifier_facture()[1])
 
+    def test_refuse_ttc_recopie_du_qr_si_incoherent(self):
+        self.qr["montant"] = "2932.65"
+        self.facture.update(ht="2733.00", tva="221.37", ttc="2932.65")
+        self.assertIn("HT + TVA", self.verifier_facture()[1])
+        self.qr["montant"] = "1469.10"
+        self.facture.update(ht="1359.00", tva="110.08", ttc="1469.10")
+        self.assertEqual(self.verifier_facture(), ("ok", ""))
+
     def test_champs_manquants_incoherents_et_types_invalides(self):
         for cle, valeur in [("numero", " "), ("date", "2026-02-30"), ("fournisseur", None),
                             ("ttc", "NaN"), ("tva", "0.1x"), ("ht", "1.234"), ("ttc", True)]:
