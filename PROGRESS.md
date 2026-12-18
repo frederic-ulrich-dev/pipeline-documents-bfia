@@ -16,7 +16,7 @@ L’hôtel veut classer une série de pièces, retrouver le document original et
 
 Une fonction Python utilisable sans navigateur permet de réutiliser le même traitement pour les deux bonus. Le navigateur conserve les PDF et les résultats durant la séance. Le programme ne classe jamais selon le nom du fichier. Le modèle reçoit le texte pour le tri, puis le PDF original pour la lecture des factures et des offres. Le contrôle final appartient au programme.
 
-Les bonus restent à l’équipe. Aucun déploiement prévu.
+Les bonus sont suivis séparément du parcours principal. Aucun déploiement prévu.
 
 ### Avancement
 
@@ -84,4 +84,6 @@ La boîte demande confirmation avant un retrait. Le texte extrait et les coordon
 
 ### Suite
 
-Faire relire le guide par l’équipe. La demande de fusion reste en brouillon. Les deux bonus restent séparés.
+Faire relire le guide par l’équipe. La demande de fusion reste en brouillon.
+
+Les deux issues ouvertes sont attribuées à `johxpp`. Les [tests de justesse et de stabilité (#3)](https://github.com/frederic-ulrich-dev/pipeline-documents-bfia/issues/3) fourniront la référence pour [comparer Infomaniak et OpenAI (#4)](https://github.com/frederic-ulrich-dev/pipeline-documents-bfia/issues/4).

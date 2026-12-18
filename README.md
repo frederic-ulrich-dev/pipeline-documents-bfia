@@ -95,7 +95,10 @@ Pour tester aussi les embranchements du guide, les rôles et le calcul des duré
 
 ## Organisation à trois
 
-Frédéric prend le parcours principal en Python. Les deux bonus restent à répartir entre les autres membres de l’équipe.
+Frédéric prend le parcours principal en Python. Les deux bonus sont attribués à `johxpp` sur GitHub.
+
+- [Bonus 1 · Tests de justesse et de stabilité (#3)](https://github.com/frederic-ulrich-dev/pipeline-documents-bfia/issues/3)
+- [Bonus 2 · Intégration d’Infomaniak et comparaison avec OpenAI (#4)](https://github.com/frederic-ulrich-dev/pipeline-documents-bfia/issues/4)
 
 <details>
 <summary>Proposition de départ avant le choix de Python</summary>
