@@ -1,0 +1,14 @@
+# Rien de personnel ni de lourd dans l'image : ni environnement, ni PDF, ni historique Git.
+.git
+.venv
+essais
+tests
+deploy
+**/__pycache__
+*.pdf
+*.zip
+.env*
+*.log
+*.md
+Dockerfile
+compose.yaml
