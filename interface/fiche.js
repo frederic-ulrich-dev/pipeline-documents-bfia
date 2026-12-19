@@ -1,6 +1,12 @@
 const libelles = { facture: "Facture", offre: "Offre", autre: "Autre", incertain: "À trier" }
 
-function creer(tag, texte, classe) {
+export const lectureDe = doc => doc.fiche?.lecture ?? doc.apercu?.lecture
+
+export function taux(c) {
+  return c.pourcentage == null ? "Indéterminée" : c.pourcentage + " %"
+}
+
+export function creer(tag, texte, classe) {
   const element = document.createElement(tag)
   if (texte !== undefined) element.textContent = texte
   if (classe) element.className = classe
@@ -35,7 +41,11 @@ function date(iso) {
 function etiquette(doc) {
   if (doc.enCours) return creer("span", "En cours", "statut cours")
   if (doc.erreur) return creer("span", "Erreur", "statut echec")
-  if (!doc.fiche) return creer("span", "En attente", "statut attente")
+  if (doc.lecture) return creer("span", "Lecture", "statut cours")
+  if (!doc.fiche && (doc.echecLocal || lectureDe(doc)?.alertes.length))
+    return creer("span", "À vérifier", "statut alerte")
+  if (!doc.fiche) return doc.apercu ? creer("span", "Lu en local", "statut cours")
+    : creer("span", "En attente", "statut attente")
   if (doc.fiche.statut === "ok") return creer("span", "OK", "statut ok")
   return creer("span", "À vérifier", "statut alerte")
 }
@@ -43,19 +53,28 @@ function etiquette(doc) {
 export function ligne(doc, actif, selectionner) {
   const tr = creer("tr", undefined, actif ? "actif" : "")
   const fiche = doc.fiche
-  const nature = fiche?.type
+  const lecture = lectureDe(doc)
+  const nature = fiche?.type || lecture?.nature
   const piece = fiche?.donnees[nature]
+  const zones = lecture?.pages.flatMap(p => p.zones) || []
+  const totaux = zones.filter(z => z.champ === "ttc")
+  const total = fiche ? piece?.ttc : totaux.length === 1 ? totaux[0].nombre : null
+  const emetteur = piece?.fournisseur || zones.find(z => z.champ === "emetteur")?.valeur
   const cellule = creer("td")
   const bouton = action("", selectionner, "nom")
   bouton.setAttribute("aria-pressed", String(actif))
   const titre = creer("span")
   titre.append(creer("strong", doc.fichier.name))
-  titre.append(creer("small", piece?.fournisseur || Math.ceil(doc.fichier.size / 1024) + " Ko"))
+  titre.append(creer("small", emetteur || Math.ceil(doc.fichier.size / 1024) + " Ko"))
+  const c = lecture?.couverture
+  if (c) titre.append(creer("small", "Couverture " + taux(c) + " · " + c.analysees + "/" + c.total, "taux"))
   bouton.append(icone("piece"), titre)
   cellule.append(bouton)
   const statut = creer("td")
   statut.append(etiquette(doc))
-  tr.append(cellule, creer("td", libelles[nature] || "—"), creer("td", montant(piece?.ttc)), statut)
+  const type = creer("td", libelles[nature] || "—")
+  if (!fiche && lecture) type.title = "Indication locale d’après le titre imprimé. Tri à confirmer."
+  tr.append(cellule, type, creer("td", montant(total)), statut)
   tr.onclick = e => { if (!bouton.contains(e.target)) selectionner() }
   return tr
 }
@@ -118,8 +137,12 @@ function afficherResultat(zone, fiche) {
   const tri = fiche.manuel ? "Type choisi manuellement" : "Tri" + score
   zone.append(creer("p", tri + " · " + libelles[fiche.type], "origine"))
   if (fiche.motif) zone.append(creer("p", fiche.motif, "motif"))
-  if (fiche.type === "autre") zone.append(creer("p", "Courrier classé sans extraction supplémentaire."))
   if (!piece) return
+  if (fiche.type === "autre") {
+    zone.append(champs("Courrier", [["Émetteur", piece.fournisseur], ["Objet", piece.objet],
+      ["Date du courrier", date(piece.date)], ["Action", piece.action], ["Échéance", piece.echeance]]))
+    return
+  }
   const communs = [["Fournisseur", piece.fournisseur], ["Date", date(piece.date)]]
   if (fiche.type === "facture") {
     const qr = fiche.donnees.qr
@@ -168,6 +191,27 @@ export function afficherFiche(zone, doc, actions, occupe) {
   lien.append(icone("ouvrir"))
   tete.append(etiquette(doc), lien)
   zone.append(tete, creer("h2", doc.fichier.name))
+  const lecture = lectureDe(doc)
+  if (lecture) {
+    const c = lecture.couverture
+    const bouton = action("Explorer le PDF", actions.consulter, "primaire")
+    bouton.id = "ouvrir-lecteur"
+    bouton.prepend(icone("lecture"))
+    bouton.disabled = occupe
+    bouton.setAttribute("aria-haspopup", "dialog")
+    zone.append(bouton, creer("p", "Couverture " + taux(c) + " · " + c.analysees + "/" + c.total +
+      " zones analysées", "bilan-local"))
+    if (lecture.destinataire) {
+      const d = lecture.destinataire
+      zone.append(creer("p", d.titre + (d.etat === "controle" ? "" : " · " + d.detail),
+        d.etat === "controle" ? "adresse-lue" : "motif"))
+    }
+    if (!doc.fiche && lecture.alertes.length) {
+      for (const alerte of lecture.alertes) {
+        if (!alerte.startsWith("Destinataire")) zone.append(creer("p", alerte, "motif"))
+      }
+    }
+  }
   if (doc.erreur) zone.append(creer("p", doc.erreur, "motif"))
   if (doc.fiche) afficherResultat(zone, doc.fiche)
   const conso = doc.fiche?.consommation
@@ -180,8 +224,8 @@ export function afficherFiche(zone, doc, actions, occupe) {
     zone.append(creer("p", "Traitement de cette pièce en cours…", "note"))
   } else if (doc.fiche?.type === "incertain") {
     afficherManuel(zone, actions.confirmer, occupe)
-  } else if (!doc.fiche && !doc.erreur) {
-    zone.append(creer("p", "Consultez le texte et le QR sans envoyer ce document à OpenAI.", "note"))
+  } else if (!doc.fiche && !doc.erreur && !lecture) {
+    zone.append(creer("p", "Lecture des zones du document sur le serveur local.", "note"))
   }
   const commandes = creer("div", undefined, "commandes")
   if (doc.apercu) {

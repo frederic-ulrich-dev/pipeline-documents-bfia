@@ -30,10 +30,10 @@ test("Les trois parcours comportent les mêmes 17 repères et quatre décisions"
 
 test("Le logiciel garde le QR et les contrôles, le modèle prend le tri et la lecture", () => {
   const roles = numero => versions.map(n => guide.processus[n].reperes[numero].role)
-  for (const n of [3, 9, 11]) assert.deepEqual(roles(n), ["humaine", "humaine", "ia"])
+  for (const n of [3, 8, 9, 11]) assert.deepEqual(roles(n), ["humaine", "humaine", "ia"])
   for (const n of [2, 10, 12, 14, 15, 16]) assert.deepEqual(roles(n), ["humaine", "automatique", "automatique"])
   assert.deepEqual(roles(5), ["humaine", "humaine", "humaine"])
-  assert.equal(parcourir(guide.processus.technique.detail).filter(e => e.role === "ia").length, 3)
+  assert.equal(parcourir(guide.processus.technique.detail).filter(e => e.role === "ia").length, 4)
 })
 
 test("Temps actif par lot, y compris zéro, surcoût et chiffres décimaux", () => {

@@ -9,13 +9,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+from analyse import preparer
 from consommation import Journal, Mesure, rapport as rapport_consommation
 from coffre import CoffreInvalide, etat as etat_coffre, lire_cle
 from evaluation import plan as plan_evaluation, repondre_bilan
-from lecture import MAX_OCTETS, Document, PdfInvalide, lire_qr
+from lecture import MAX_OCTETS, MAX_PAGES, Document, PdfInvalide, lire_qr
 from lot import ouvrir_lot
 from modele import ErreurModele, Modele, envoyer
 from pipeline import traiter
+from reperage import inventorier, paiement_unique, rendre_page
 
 
 INTERFACE = Path(__file__).parent / "interface"
@@ -24,6 +26,8 @@ RESSOURCES = {
     "/style.css": ("style.css", "text/css"),
     "/session.js": ("session.js", "text/javascript"),
     "/fiche.js": ("fiche.js", "text/javascript"),
+    "/lecteur.js": ("lecteur.js", "text/javascript"),
+    "/lecteur.css": ("lecteur.css", "text/css"),
     "/guide.css": ("guide.css", "text/css"),
     "/guide.js": ("guide.js", "text/javascript"),
     "/processus.js": ("processus.js", "text/javascript"),
@@ -42,7 +46,7 @@ class Serveur(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Requete)
         self.acces = threading.Lock()
         self.lectures = threading.BoundedSemaphore(2)
-        self.requetes = {route: deque() for route in ("/api/traiter", "/api/apercu", "/api/lot",
+        self.requetes = {route: deque() for route in ("/api/traiter", "/api/apercu", "/api/lot", "/api/page",
                                                      "/api/evaluation/bilan")}
 
     def autoriser(self, route):
@@ -70,13 +74,13 @@ class Requete(BaseHTTPRequestHandler):
         if mime == "application/json":
             corps = json.dumps(corps, ensure_ascii=True).encode("utf-8")
         self.send_response(code)
-        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Type", mime if mime == "image/png" else mime + "; charset=utf-8")
         self.send_header("Content-Length", str(len(corps)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
-        self.send_header("Content-Security-Policy", "default-src 'self'; base-uri 'none'; "
+        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob:; base-uri 'none'; "
                          "form-action 'none'; object-src 'none'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(corps)
@@ -113,6 +117,10 @@ class Requete(BaseHTTPRequestHandler):
             return repondre_bilan(self)
         if self.path not in self.server.requetes:
             return self.erreur(404, "Traitement inconnu.")
+        if self.path == "/api/page":
+            numero = self.headers.get("X-Page", "")
+            if not re.fullmatch(r"[1-9][0-9]?", numero) or int(numero) > MAX_PAGES:
+                return self.erreur(400, "Numéro de page incorrect.")
         attendu = "application/zip" if self.path == "/api/lot" else "application/pdf"
         if self.headers.get_content_type() != attendu:
             return self.erreur(415, "Format de fichier inattendu.")
@@ -141,14 +149,27 @@ class Requete(BaseHTTPRequestHandler):
                 return self.erreur(400, "Transfert du PDF incomplet.")
             if self.path == "/api/lot":
                 return self.repondre(200, ouvrir_lot(contenu))
+            if self.path == "/api/page":
+                return self.repondre(200, rendre_page(contenu, int(numero)), "image/png")
             doc = Document.ouvrir(unquote(self.headers.get("X-Fichier", "")), contenu)
+            lecteur = self.headers.get("X-Lecteur") == "1"
+            pages = inventorier(contenu) if lecteur else []
             if self.path == "/api/apercu":
-                resultat = {"texte": doc.texte, "qr": lire_qr(doc.pdf)}
-            else:
+                if lecteur:
+                    unique = paiement_unique(pages, strict=False)
+                    resultat = {"texte": doc.texte, "qr": unique, "lecture": preparer(pages)}
+                else:
+                    resultat = {"texte": doc.texte, "qr": lire_qr(doc.pdf)}
+            elif self.path == "/api/traiter":
                 # Chaque appel au modèle est noté (jetons, durée, coût) : voir consommation.py.
                 mesure = Mesure(envoyer, Journal(), document=hashlib.sha256(contenu).hexdigest())
-                resultat = traiter(doc, Modele(cle.removeprefix("Bearer "), mesure), nature)
+                resultat = traiter(doc, Modele(cle.removeprefix("Bearer "), mesure), nature,
+                                   lecteur=lecteur, pages=pages)
                 resultat["consommation"] = mesure.resume()
+                if lecteur:
+                    resultat["lecture"] = preparer(pages, resultat)
+            else:
+                return self.erreur(404, "Traitement inconnu.")
         except PdfInvalide as erreur:
             return self.erreur(422, str(erreur))
         except ErreurModele as erreur:
