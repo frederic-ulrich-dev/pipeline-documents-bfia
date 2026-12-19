@@ -11,6 +11,8 @@ let occupe = false
 let cle = ""
 let coffre = "absente"
 let suite
+// Le logo affiche l'accueil sans rien effacer ; « Retour à la boîte » y revient.
+let vueAccueil = false
 
 // Mémoire de l'onglet : les pièces et leurs fiches survivent à l'actualisation de la page.
 // Elles restent dans le navigateur (IndexedDB), liées à cet onglet (sessionStorage) :
@@ -120,8 +122,11 @@ function afficher() {
   const restant = aTraiter().length
   id("nombre").max = String(Math.max(enAttente().length, 1))
   id("nombre").disabled = occupe
-  id("accueil").hidden = pieces.length > 0
-  id("actions").hidden = id("bureau").hidden = !pieces.length
+  if (!pieces.length) vueAccueil = false
+  id("accueil").hidden = pieces.length > 0 && !vueAccueil
+  id("actions").hidden = id("bureau").hidden = !pieces.length || vueAccueil
+  id("retour-boite").hidden = !pieces.length
+  id("retour-boite").textContent = "Retour à la boîte · " + pieces.length + (pieces.length > 1 ? " pièces" : " pièce")
   id("tous").textContent = "Tous · " + pieces.length
   id("filtre").textContent = "À vérifier · " + alertes.length
   id("tous").setAttribute("aria-pressed", String(!filtre))
@@ -334,6 +339,7 @@ async function ajouter(fichier) {
 async function importer(fichiers) {
   if (occupe || !fichiers.length) return
   occupe = true
+  vueAccueil = false
   informer("Ouverture locale des fichiers…")
   afficher()
   const erreurs = []
@@ -407,6 +413,20 @@ function retirer(doc) {
 }
 
 id("choisir").onclick = id("ajouter").onclick = () => entree.click()
+id("logo").onclick = evenement => {
+  evenement.preventDefault()
+  for (const fenetre of document.querySelectorAll("dialog[open]")) fenetre.close()
+  if (location.hash) history.replaceState(null, "", location.pathname)
+  vueAccueil = true
+  informer()
+  afficher()
+  window.scrollTo({ top: 0 })
+}
+id("retour-boite").onclick = () => {
+  vueAccueil = false
+  afficher()
+  id("liste").querySelector(".actif button")?.focus()
+}
 entree.onchange = () => {
   const fichiers = Array.from(entree.files)
   entree.value = ""

@@ -69,7 +69,8 @@ header { background: #fff; border-bottom: 1px solid var(--bord); }
   header #reglages span { display: none; }
   header #reglages { width: 44px; padding: 0; }
 }
-.identite { font: 26px/1 var(--serif); letter-spacing: -.035em; gap: 13px; }
+.identite { font: 26px/1 var(--serif); letter-spacing: -.035em; gap: 13px; color: inherit; }
+a.identite, a.identite:hover, a.identite:focus-visible { text-decoration: none; }
 .identite small { font: 600 10px/1.35 "Segoe UI", Arial, sans-serif; text-transform: uppercase; letter-spacing: .16em; margin-top: 5px; }
 .titre { padding: clamp(28px, 4vw, 54px) 0 28px; gap: 20px; flex-wrap: wrap; }
 .paysage {
