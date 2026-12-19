@@ -30,10 +30,24 @@ test("Les trois parcours comportent les mêmes 17 repères et quatre décisions"
 
 test("Le logiciel garde le QR et les contrôles, le modèle prend le tri et la lecture", () => {
   const roles = numero => versions.map(n => guide.processus[n].reperes[numero].role)
-  for (const n of [3, 9, 11]) assert.deepEqual(roles(n), ["humaine", "humaine", "ia"])
+  for (const n of [3, 8, 9, 11]) assert.deepEqual(roles(n), ["humaine", "humaine", "ia"])
   for (const n of [2, 10, 12, 14, 15, 16]) assert.deepEqual(roles(n), ["humaine", "automatique", "automatique"])
   assert.deepEqual(roles(5), ["humaine", "humaine", "humaine"])
-  assert.equal(parcourir(guide.processus.technique.detail).filter(e => e.role === "ia").length, 3)
+})
+
+test("Le schéma technique distingue lecture locale et enrichissement mesuré", () => {
+  for (const format of ["simple", "detail"]) {
+    const etapes = guide.processus.technique[format]
+    const choix = etapes.find(e => e.question === "Enrichir avec le modèle ?")
+    assert.ok(choix)
+    const locale = parcourir(etapes.slice(0, etapes.indexOf(choix)).concat(choix.branches.Non))
+    assert.equal(locale.filter(e => e.role === "ia").length, 0)
+    assert.ok(locale.some(e => e.source?.includes("couverture.py")))
+    const assistee = parcourir(choix.branches.Oui)
+    assert.deepEqual(assistee.filter(e => e.role === "ia").map(e => e.acteur), ["Decisions", "Responses"])
+    assert.ok(assistee.some(e => e.source?.includes("consommation.py")))
+    assert.equal(guide.processus.technique.fin.nom, "Fiche au tableau")
+  }
 })
 
 test("Temps actif par lot, y compris zéro, surcoût et chiffres décimaux", () => {

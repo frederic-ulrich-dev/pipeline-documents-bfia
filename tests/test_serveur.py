@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import os
 import re
 import secrets
 import tempfile
@@ -62,10 +63,66 @@ class ServeurTest(unittest.TestCase):
         for route in ("/README.md", "/app.py", "/../tests", "/.git/HEAD", "/%2e%2e/app.py"):
             self.assertEqual(self.requete(route, methode="GET")[0], 404)
 
+    @patch("app.Modele")
+    def test_lecteur_et_rendu_hors_ligne(self, modele):
+        statut, contenu = self.requete(entetes={"X-Lecteur": "1"})
+        self.assertEqual(statut, 200)
+        lecteur = json.loads(contenu)["lecture"]
+        self.assertIsNone(lecteur["couverture"]["pourcentage"])
+        self.assertIn("scan", lecteur["pages"][0]["avertissement"])
+        for numero in ("0", "-1", "3.5", "11", "x", ""):
+            self.assertEqual(self.requete("/api/page", entetes={"X-Page": numero})[0], 400)
+        self.assertEqual(self.requete("/api/page", entetes={"X-Page": "2"})[0], 422)
+        statut, contenu = self.requete("/api/page", pdf_vide(2), {"X-Page": "2"})
+        self.assertEqual(statut, 200)
+        self.assertTrue(contenu.startswith(b"\x89PNG"))
+        self.assertEqual(self.requete("/api/page", entetes={"Origin": "null", "X-Page": "1"})[0], 403)
+        modele.assert_not_called()
+
+    @patch("app.Modele")
+    def test_lecteur_avec_traitement_courrier(self, modele):
+        modele.return_value.extraire.return_value = {"objet": "Prochaine assemblée", "annotations": []}
+        entetes = {"Authorization": "Bearer " + secrets.token_hex(20), "X-Type": "autre", "X-Lecteur": "1"}
+        statut, contenu = self.requete("/api/traiter", entetes=entetes)
+        self.assertEqual(statut, 200)
+        fiche = json.loads(contenu)
+        self.assertIn("lecture", fiche)
+        self.assertEqual(fiche["statut"], "à vérifier")
+        modele.return_value.extraire.assert_called_once()
+
+    def test_acces_aux_ressources_du_lecteur(self):
+        for route in ("/lecteur.js", "/lecteur.css"):
+            self.assertEqual(self.requete(route, methode="GET")[0], 200)
+
+    @unittest.skipUnless(os.environ.get("LOT_PDF"), "Définir LOT_PDF pour le courrier")
+    @patch("app.Modele")
+    def test_invitation_et_annotation_rattachee_au_pdf(self, modele):
+        with ZipFile(os.environ["LOT_PDF"]) as lot:
+            pdf = lot.read(next(n for n in lot.namelist() if n.startswith("08-")))
+        modele.return_value.trier.return_value = "autre", .94
+        modele.return_value.extraire.return_value = {
+            "objet": "Apéritif de fin d’année", "action": "S’inscrire", "echeance": "avant le 10 décembre",
+            "annotations": [{"page": 1, "extrait": "Chères et chers membres", "titre": "Public invité",
+                             "explication": "La rencontre s’adresse aux membres de l’association."}],
+        }
+        entetes = {"Authorization": "Bearer " + secrets.token_hex(20), "X-Lecteur": "1"}
+        statut, contenu = self.requete("/api/traiter", pdf, entetes)
+        self.assertEqual(statut, 200)
+        fiche = json.loads(contenu)
+        self.assertEqual(fiche["statut"], "ok")
+        self.assertTrue(fiche["lecture"]["modele"])
+        self.assertEqual(fiche["lecture"]["non_liees"], 0)
+        zones = fiche["lecture"]["pages"][0]["zones"]
+        self.assertTrue(any(z["titre"] == "Public invité" and z["etat"] == "description" for z in zones))
+        modele.return_value.trier.assert_called_once()
+        modele.return_value.extraire.assert_called_once()
+
     def test_guide_accessible_sans_document_ni_cle(self):
         with patch("app.Modele") as modele:
             statut, page = self.requete("/", methode="GET")
             self.assertEqual(statut, 200)
+            identifiants = re.findall(r'\sid="([^"]+)"', page.decode())
+            self.assertEqual([nom for nom in set(identifiants) if identifiants.count(nom) > 1], [])
             for repere in ("Débutant", "Moyen", "Expert", "Manuel", "Logiciel sans IA", "Logiciel + IA",
                            "Technique", "Simplifié", "Détaillé", "Texte", "BPMN"):
                 self.assertIn(repere, page.decode(), repere)

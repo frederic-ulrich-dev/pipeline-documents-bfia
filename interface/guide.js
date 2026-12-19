@@ -85,7 +85,7 @@ function simuler() {
   resultat.textContent = (qr === total ? "OK" : "À vérifier") + " · " + motif
   id("origine-lot").textContent = id("cas").value === "original"
     ? "Exemple des 8 PDF de l’exercice" : "Simulation sur les 8 PDF · QR du 05 modifié"
-  id("revues").textContent = qr === total ? "1 fiche à revoir · 7 OK" : "2 fiches à revoir · 6 OK"
+  id("revues").textContent = qr === total ? "1 facture à revoir pour son QR" : "2 factures à revoir pour leur QR"
   id("alerte-05").textContent = "05 · " + motif + "."
 }
 

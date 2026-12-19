@@ -1,4 +1,5 @@
 import { afficherFiche, ligne } from "./fiche.js"
+import { ouvrirLecteur } from "./lecteur.js"
 
 const id = nom => document.getElementById(nom)
 const pieces = []
@@ -17,7 +18,8 @@ function informer(message = "", erreur = false) {
 }
 
 function aRevoir(doc) {
-  return doc.erreur || doc.fiche?.statut === "à vérifier"
+  return doc.erreur || doc.echecLocal || doc.fiche?.statut === "à vérifier" ||
+    (!doc.fiche && doc.apercu?.lecture?.alertes.length)
 }
 
 function enAttente() {
@@ -25,6 +27,7 @@ function enAttente() {
 }
 
 function choisir(doc) {
+  if (filtre && !aRevoir(doc)) filtre = false
   selection = doc
   afficher()
   if (matchMedia("(max-width: 960px)").matches) id("fiche").scrollIntoView({ block: "start" })
@@ -56,13 +59,15 @@ function afficher() {
     confirmer: type => demander([courant], type),
     retirer: () => demanderRetrait(courant),
     lire: () => lire(courant),
+    consulter: () => ouvrirLecteur(courant, pieces, choisir),
     traiter: () => demander([courant]),
   }, occupe)
 }
 
-async function requete(route, fichier, type) {
+async function requete(route, fichier, type, lecteur = true) {
   const headers = { "Content-Type": route === "lot" ? "application/zip" : "application/pdf" }
   headers["X-Fichier"] = encodeURIComponent(fichier.name)
+  if (lecteur && route !== "lot") headers["X-Lecteur"] = "1"
   if (route === "traiter" && cle) headers.Authorization = "Bearer " + cle
   if (type) headers["X-Type"] = type
   let reponse, donnees
@@ -191,6 +196,7 @@ async function importer(fichiers) {
   informer("Ouverture locale des fichiers…")
   afficher()
   const erreurs = []
+  const debut = pieces.length
   let premier
   for (const fichier of fichiers) {
     try {
@@ -216,10 +222,14 @@ async function importer(fichiers) {
       erreurs.push(fichier.name + " · " + erreur.message)
     }
   }
-  occupe = false
   if (premier) selection = premier
   filtre = false
-  informer(erreurs.length ? erreurs.join(" / ") : "Le traitement envoie le texte du tri et les PDF des factures et offres à OpenAI.", !!erreurs.length)
+  for (const doc of pieces.slice(debut)) {
+    informer("Lecture locale · " + doc.fichier.name)
+    await lire(doc)
+  }
+  occupe = false
+  informer(erreurs.length ? erreurs.join(" / ") : "Lecture locale sans clé. « Traiter » envoie à OpenAI le texte puis le PDF des pièces classées, courriers compris.", !!erreurs.length)
   afficher()
 }
 
@@ -317,5 +327,5 @@ export const seance = {
   avecCle: action => { if (cle || coffre === "enregistree") action(); else regler(action) },
   reserver: etat => { occupe = etat; afficher() },
   oublierCle: () => { oublierCle(); afficher() },
-  lire: fichier => requete("traiter", fichier),
+  lire: fichier => requete("traiter", fichier, undefined, false),
 }

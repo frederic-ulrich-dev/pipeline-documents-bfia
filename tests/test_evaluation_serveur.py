@@ -86,11 +86,11 @@ class EvaluationServeurTest(unittest.TestCase):
         route = "/api/evaluation/bilan"
         with patch.object(evaluation, "REFERENCES", self.references):
             for entetes in ({"Origin": "https://autre.invalid"}, {"Origin": ""}, {"Host": "autre.example"}):
-                self.assertEqual(self.requete(route, self.lot(), entetes)[0], 403)
-            self.assertEqual(self.requete(route, self.lot(), {"Content-Type": "application/pdf"})[0], 415)
+                self.assertEqual(self.requete(route, entetes=entetes)[0], 403)
+            self.assertEqual(self.requete(route, entetes={"Content-Type": "application/pdf"})[0], 415)
             self.assertEqual(self.requete(route, b"{", {})[0], 400)
             trop = {"Content-Length": str(evaluation.TAILLE_BILAN + 1)}
-            self.assertEqual(self.requete(route, b"{}", trop)[0], 413)
+            self.assertEqual(self.requete(route, entetes=trop)[0], 413)
             self.assertEqual(self.requete(route, {"justesse": {}, "stabilite": []})[0], 422)
             with patch.object(self.serveur, "autoriser", return_value=False):
                 self.assertEqual(self.requete(route, self.lot())[0], 429)

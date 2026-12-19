@@ -22,13 +22,31 @@ python -m venv .venv
 Ouvrez [la boîte de réception](http://localhost:8000). Si le port est déjà occupé, ajoutez `--port 8001` à la commande et ouvrez l’adresse indiquée. Pour arrêter le serveur, utilisez Ctrl+C dans le terminal. Sur macOS et Linux, utilisez `python3` pour créer l’environnement et `.venv/bin/python` pour les commandes suivantes.
 
 1. Importez les PDF ou le ZIP du cours. Limites de la démo locale, 20 documents par lot, 10 pages par PDF, 8 Mo par fichier importé et 24 Mo de PDF par séance.
-2. Choisissez le 01, puis **Lire localement**. Le texte et les champs du QR sont accessibles sans clé. **Ouvrir le PDF** permet de comparer la lecture à l’original.
-3. Choisissez **Traiter ce PDF** pour essayer une seule pièce. La clé personnelle se saisit dans l’application. La validation lance l’appel si la demande vient du bouton de traitement. Chaque appel peut être facturé. Le tri transmet le texte à OpenAI. Seules les factures et les offres transmettent aussi le PDF pour l’extraction.
+2. L’import lance la lecture locale, sans clé. Choisissez le 05, puis **Explorer le PDF**. Survolez le total, puis rejoignez le QR depuis le panneau. **Ouvrir le PDF** conserve l’accès au fichier d’origine dans un autre onglet.
+3. Choisissez **Traiter ce PDF** pour enrichir une pièce avec le modèle. Vous pouvez saisir votre clé personnelle dans l’application. Le tri transmet le texte à OpenAI. L’extraction transmet le PDF complet des pièces classées, y compris les courriers. Ces appels peuvent être facturés.
 4. Lancez les pièces restantes et sélectionnez **À vérifier**. Comparez le QR et le TTC du 05. Si le document est à trier à la main, choisissez son type et validez. La lecture reprend sans second appel de tri.
 
 La liste et les fiches restent dans l’onglet. **Retirer** demande confirmation et laisse le fichier d’origine sur le disque. Actualiser la page efface la séance et la clé. Le bouton **Clé en mémoire** permet aussi de l’oublier. Ce serveur est destiné à une démonstration locale avec les PDF fictifs de l’exercice.
 
 Le montant du QR reste visible pour le contrôle. Dépliez **IBAN et référence du QR** ou **Texte du PDF** pour consulter le détail. Replier ces sections retire le contenu de la page affichée. Le PDF original contient toujours les informations de paiement, y compris quand le programme l’envoie à OpenAI.
+
+### Explorer une pièce
+
+Le sélecteur en haut du lecteur permet de changer de document. Les flèches changent de page. Le zoom agrandit la zone choisie. Un clic ou la touche Entrée épingle son explication. Échap la libère. Sur téléphone, **Choisir une zone** permet de sélectionner facilement les lignes serrées.
+
+La couverture mesure la part des zones de texte et des QR repérés qui ont reçu une explication ou un contrôle concluant. Une ligne de tableau compte une seule fois, même si elle contient plusieurs montants. Sélectionnez l’un des cinq états pour retrouver ses passages sur le PDF.
+
+| État | Signification | Compté dans les zones analysées |
+| --- | --- | --- |
+| Contrôlée | Le contrôle indiqué a réussi. | Oui |
+| Descriptive | Le rôle du passage est identifié. | Oui |
+| Anomalie | Le contrôle explique un écart. | Oui |
+| À confirmer | Le résultat reste ambigu. | Non |
+| Non analysée | Le passage a été repéré sans explication exploitable. | Non |
+
+Le pourcentage est arrondi à l’entier inférieur. Une facture analysée à 100 % peut rester « À vérifier ». Un scan sans texte, une page vide ou un inventaire tronqué rendent le pourcentage indéterminé pour la pièce entière. Le lecteur affiche toujours la page. Il ne reconnaît pas les caractères dans une image.
+
+Le programme utilise les coordonnées de `etablissement.py` pour vérifier le destinataire de facturation. La lecture locale reconnaît certains libellés français et allemands. Elle peut laisser des zones en attente, notamment sur des mises en page inhabituelles. Le traitement enrichi demande au modèle des explications reliées à des extraits du PDF. Le survol et les filtres n’appellent aucun modèle.
 
 ### Garder la clé OpenAI d’une séance à l’autre
 
@@ -81,7 +99,7 @@ Dans [la comparaison des processus](http://localhost:8000/#bpmn), choisissez un 
 | B · Logiciel sans IA | Choisir le type et saisir les champs. | Lire le texte et le QR, contrôler la saisie et remplir le tableau. |
 | C · Logiciel + IA | Lancer le lot, confirmer les types incertains et examiner les alertes. | Confier le tri et le relevé des champs au modèle. Python décode le QR et calcule le statut. |
 
-A et B servent à la comparaison. C décrit le traitement de la boîte. Le bouton **Lire localement** permet d’essayer uniquement la lecture du texte et du QR sans clé.
+A et B servent à la comparaison. C décrit le traitement de la boîte. Le bouton **Explorer le PDF** ouvre la lecture locale sans clé.
 
 Dans **Estimer le temps gagné par la réception**, saisissez au moins deux durées en minutes pour les mêmes huit PDF. Incluez la vérification des alertes. Excluez l’attente pendant laquelle l’équipe est libre de faire autre chose. Les écarts A → B, B → C et A → C indiquent respectivement l’apport du logiciel, celui de l’IA et le gain total. Aucune durée n’est présumée.
 
@@ -95,9 +113,12 @@ Les leçons se trouvent dans `interface/index.html`, les étapes dans `interface
 | Réception locale | `app.py` et `lot.py` | Un PDF par requête de traitement. Le ZIP est ouvert en mémoire. |
 | Lecture locale | `lecture.py` | Le PDF d’origine, son texte et, pour une facture, les champs décodés du QR. |
 | Enchaînement | `pipeline.py` | Le tri, la lecture adaptée au type, puis le contrôle. |
-| Appels distants | `modele.py` | Un choix et sa confiance, puis les champs structurés de la facture ou de l’offre. |
+| Repérage | `reperage.py` | Inventaire des zones par page et rendu couleur à la demande. |
+| Appels distants | `modele.py` | Un choix et sa confiance, puis les champs et extraits adaptés au type de document. |
 | Vérification | `controle.py` | Le statut et les motifs. Toute différence entre le QR et le TTC est signalée. Seule la comparaison de HT + TVA au TTC tolère un arrondi de deux centimes. |
 | Affichage | `interface/fiche.js` | La ligne du tableau et sa fiche détaillée. |
+| Explications | `analyse.py`, `lecture_lignes.py`, `bulletin.py`, `destinataire.py` | Rapprochement des extraits et des contrôles, avec leurs sources. |
+| Lecteur | `couverture.py` et `interface/lecteur.js` | Décompte des états, filtres et navigation entre la page et ses explications. |
 
 Le seuil initial de tri est fixé à 80 % dans `modele.py`. En dessous, en cas de choix incertain ou de texte absent, la pièce est à trier à la main.
 
@@ -208,7 +229,7 @@ Après avoir relu et enregistré vos changements dans un commit, `git push -u or
 | --- | --- |
 | Du tri vers la lecture | Le nom du fichier, le PDF d’origine et le `type` issu du tri. Le cas `incertain` est mis dans la file manuelle. Le type confirmé permet de reprendre la lecture correspondante. |
 | De la lecture vers les contrôles | `qr` avec l’IBAN, la référence et le montant disponible. `facture` ou `offre` avec les champs prévus par le schéma JSON. |
-| Du contrôle vers le tableau | Une fiche avec `fichier`, `type`, `donnees`, `statut` et `motif`. Un document `autre` conserve une fiche minimale. Un document `incertain` reçoit `à vérifier` avec le motif `à trier à la main`. |
+| Du contrôle vers le tableau | Avec `X-Lecteur: 1`, la fiche contient aussi `lecture` avec les pages et la couverture. Un document `autre` reçoit une extraction de courrier. Le parcours des bonus garde son format initial avec une fiche minimale pour le courrier. Un document `incertain` reste à trier à la main. |
 
 Les valeurs manquantes restent `null`. Représentez un montant par une chaîne décimale uniforme, par exemple `"1250.00"`, puis comparez les montants dans le programme avec un type décimal. Un montant QR absent est distinct de zéro. Une information requise absente ou un montant qui diffère déclenche `à vérifier`. La date peut être transmise au format `AAAA-MM-JJ` quand elle est connue.
 
@@ -225,7 +246,7 @@ Le lot de cours contient huit PDF d’une page avec du texte lisible. Chaque fic
 | `04-facture-electricien.pdf` | Le QR se lit et son montant est vide. La fiche demande une vérification avec un motif clair. |
 | `05-facture-menuiserie.pdf` | Le montant du QR diffère du total de la facture. La fiche doit afficher `à vérifier`. |
 | `06-offre-cuisine.pdf` et `07-offre-informatique.pdf` | Type `offre`. Vérifier l’en-tête et la présence de toutes les lignes. |
-| `08-invitation-association.pdf` | Type `autre`. Le tableau contient une fiche minimale. |
+| `08-invitation-association.pdf` | Type `autre`. Le lecteur distingue l’inscription avant le 10 décembre, la participation offerte et la cotisation de 350 CHF facturée ultérieurement. |
 
 La première démonstration traite le 01 de bout en bout. Puis vérifions les huit fiches, le passage au tri manuel avec un résultat simulé incertain et les motifs du 04 et du 05. Côté GitHub, la pratique est acquise quand chacun a poussé une branche, fait relire une PR et récupéré une modification fusionnée par l’équipe.
 

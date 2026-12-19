@@ -11,7 +11,6 @@ d'un vrai socle web. app.py reste en place tant que l'équipe n'a pas décidé d
     python serveur.py --port 8000      puis http://localhost:8000
 """
 import argparse
-import hashlib
 import io
 import json
 import re
@@ -20,7 +19,6 @@ import threading
 import time
 from collections import deque
 from email.message import Message
-from urllib.parse import unquote
 
 import uvicorn
 from fastapi import FastAPI, Request
@@ -29,31 +27,18 @@ from starlette.concurrency import run_in_threadpool
 
 # La liste des fichiers publics reste unique tant que app.py existe : un fichier ajouté
 # à l'interface (par exemple le lecteur de Fred) est servi par les deux serveurs.
-from app import INTERFACE, RESSOURCES
+from app import ENTETES, INTERFACE, RESSOURCES, ROUTES_LIMITEES, numero_page, travailler, type_contenu
 from coffre import CoffreInvalide, etat as etat_coffre, lire_cle
-from consommation import Journal, Mesure, rapport as rapport_consommation
+from consommation import rapport as rapport_consommation
 from evaluation import TAILLE_BILAN, plan as plan_evaluation, repondre_bilan
-from lecture import MAX_OCTETS, Document, PdfInvalide, lire_qr
-from lot import ouvrir_lot
+from lecture import MAX_OCTETS, PdfInvalide
 from modele import ErreurModele, Modele, envoyer
-from pipeline import traiter
-
-
-ENTETES = {
-    "Cache-Control": "no-store",
-    "Referrer-Policy": "no-referrer",
-    "X-Content-Type-Options": "nosniff",
-    "Cross-Origin-Resource-Policy": "same-origin",
-    "Content-Security-Policy": "default-src 'self'; base-uri 'none'; form-action 'none'; "
-                               "object-src 'none'; frame-ancestors 'none'",
-}
-ROUTES_LIMITEES = ("/api/traiter", "/api/apercu", "/api/lot", "/api/evaluation/bilan")
 
 
 def reponse(code, corps, mime="application/json"):
     if mime == "application/json":
         corps = json.dumps(corps, ensure_ascii=True).encode("utf-8")
-    return Response(corps, code, headers=ENTETES | {"Content-Type": mime + "; charset=utf-8"})
+    return Response(corps, code, headers=ENTETES | {"Content-Type": type_contenu(mime)})
 
 
 def erreur(code, message):
@@ -134,6 +119,10 @@ def creer_application(serveur):
             return await bilan(requete, chemin, entetes)
         if chemin not in serveur.requetes:
             return erreur(404, "Traitement inconnu.")
+        try:
+            numero = numero_page(chemin, entetes)
+        except ValueError as probleme:
+            return erreur(400, str(probleme))
         attendu = "application/zip" if chemin == "/api/lot" else "application/pdf"
         if entetes.get_content_type() != attendu:
             return erreur(415, "Format de fichier inattendu.")
@@ -160,8 +149,8 @@ def creer_application(serveur):
             contenu = await requete.body()
             if len(contenu) != int(taille):
                 return erreur(400, "Transfert du PDF incomplet.")
-            nom = unquote(entetes.get("X-Fichier", ""))
-            resultat = await run_in_threadpool(travailler, chemin, contenu, nom, cle, nature)
+            resultat, mime = await run_in_threadpool(travailler, chemin, contenu, entetes, cle,
+                                                     numero=numero, modele=Modele, poster=envoyer)
         except PdfInvalide as probleme:
             return erreur(422, str(probleme))
         except ErreurModele as probleme:
@@ -171,7 +160,7 @@ def creer_application(serveur):
             return erreur(500, "Lecture interrompue. Vérifiez cette pièce avant de réessayer.")
         finally:
             serveur.lectures.release()
-        return reponse(200, resultat)
+        return reponse(200, resultat, mime)
 
     async def bilan(requete, chemin, entetes):
         taille = entetes.get("Content-Length", "")
@@ -185,20 +174,6 @@ def creer_application(serveur):
         return adaptee.reponse
 
     return application
-
-
-def travailler(chemin, contenu, nom, cle, nature):
-    """La partie lente (PDF, modèle), exécutée hors de la boucle du serveur."""
-    if chemin == "/api/lot":
-        return ouvrir_lot(contenu)
-    doc = Document.ouvrir(nom, contenu)
-    if chemin == "/api/apercu":
-        return {"texte": doc.texte, "qr": lire_qr(doc.pdf)}
-    # Chaque appel au modèle est noté (jetons, durée, coût) : voir consommation.py.
-    mesure = Mesure(envoyer, Journal(), document=hashlib.sha256(contenu).hexdigest())
-    resultat = traiter(doc, Modele(cle.removeprefix("Bearer "), mesure), nature)
-    resultat["consommation"] = mesure.resume()
-    return resultat
 
 
 class Serveur:
