@@ -76,6 +76,9 @@ class ConsommationTest(unittest.TestCase):
         self.assertEqual(mesure.appels[0]["statut"], 429)
         self.assertEqual(mesure.appels[0]["operation"], "tri")
         self.assertEqual(rapport(chemin=self.base)["lignes"][0]["erreurs"], 1)
+        # Un appel en erreur, sans jetons, n'a pas de coût : « — », pas « 0 ».
+        self.assertIsNone(rapport(chemin=self.base)["lignes"][0]["cout"])
+        self.assertIsNone(rapport(chemin=self.base)["total"]["cout"])
 
     def test_journal_en_panne_ne_bloque_pas(self):
         mesure = Mesure(lambda *args: reponse_extraction(), Journal("/nonexistent/dossier/interdit.db"))

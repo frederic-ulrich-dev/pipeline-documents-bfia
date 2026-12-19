@@ -39,6 +39,8 @@ Ouvrez <http://localhost:8080>. Un autre port se choisit avec `PORT_PUBLIC=8090 
 
 Après un `git pull`, relancez `docker compose up -d --build` pour reconstruire l’image.
 
+**Toujours relancer toute la pile** (`docker compose up -d`), jamais le seul service `app` (`--force-recreate app`). Nginx partage le réseau de l’app : si l’app est recréée seule, Nginx perd son réseau et la page ne répond plus. Un `docker compose up -d` complet répare tout. Vérifié sur le Mac mini.
+
 ### Avec la clé OpenAI enregistrée sur le serveur
 
 Sur la machine qui fait tourner Docker, enregistrez la clé une fois (`python coffre.py enregistrer`, voir le README). Lancez ensuite avec le fichier complémentaire :

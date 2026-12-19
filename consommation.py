@@ -220,13 +220,13 @@ def rapport(depuis=None, chemin=None):
     lignes = [{"modele": modele, "operation": operation, "appels": g["appels"], "erreurs": g["erreurs"],
                "documents": len(g["documents"]), "jetons_entree": g["jetons_entree"],
                "jetons_cache": g["jetons_cache"], "jetons_sortie": g["jetons_sortie"],
-               "cout": arrondi(g["cout"]) if len(g["devises"]) <= 1 else None,
+               "cout": arrondi(g["cout"]) if len(g["devises"]) == 1 else None,
                "devise": "/".join(sorted(g["devises"])) or None,
                "sans_tarif": g["sans_tarif"]}
               for (modele, operation), g in sorted(groupes.items())]
     moyen = total_cout / len(documents) if documents and len(devises) == 1 else None
     total = {"appels": len(appels), "documents": len(documents),
-             "cout": arrondi(total_cout) if len(devises) <= 1 else None,
+             "cout": arrondi(total_cout) if len(devises) == 1 else None,
              "devise": "/".join(sorted(devises)) or None, "cout_moyen_document": arrondi(moyen)}
     return {"lignes": lignes, "total": total, "sans_tarif": sans_tarif, "depuis": depuis}
 
@@ -302,7 +302,7 @@ def principal(arguments=None):
                   f"{ligne['jetons_entree']:>10}{ligne['jetons_cache']:>8}{ligne['jetons_sortie']:>9}"
                   f"{(ligne['cout'] or '—'):>10} {ligne['devise'] or ''}")
         total = donnees["total"]
-        print(f"\n{total['appels']} appels · {total['documents']} documents · coût {total['cout']} "
+        print(f"\n{total['appels']} appels · {total['documents']} documents · coût {total['cout'] or '—'} "
               f"{total['devise'] or ''} · coût moyen par document {total['cout_moyen_document'] or '—'}")
         if donnees["sans_tarif"]:
             print(f"{donnees['sans_tarif']} appel(s) sans tarif : saisissez-le avec « python consommation.py tarif ».",
