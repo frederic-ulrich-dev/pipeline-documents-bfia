@@ -49,6 +49,15 @@ docker compose -f compose.yaml -f compose.cle.yaml up -d --build
 
 Le coffre et la clé maître sont montés en lecture seule dans `/run/secrets`, jamais copiés dans l’image. Si la clé maître est ailleurs que dans `~/.config/boite-reception/cle-maitre`, indiquez son chemin dans `CLE_MAITRE=…`.
 
+### Consommation dans le conteneur
+
+Le journal des jetons et des coûts vit dans le volume Docker `donnees`, monté sur `/donnees`. C’est le seul endroit où l’application écrit, et il survit aux reconstructions. Les commandes passent par le conteneur :
+
+```bash
+docker compose exec app python consommation.py tarif --modele gpt-6-luna --entree … --cache … --sortie … --devise USD --source https://…
+docker compose exec app python consommation.py rapport
+```
+
 ## Utiliser un serveur à distance par SSH
 
 Le port reste fermé au réseau. Depuis votre ordinateur, ouvrez un tunnel vers le serveur puis utilisez l’adresse locale.

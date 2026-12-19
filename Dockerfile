@@ -17,8 +17,11 @@ COPY interface/ interface/
 # Réponses attendues du test de justesse (bonus 1), lues par evaluation.py.
 COPY references/references.json references/
 
-# Utilisateur sans droits : l'application n'écrit rien sur le disque.
-RUN useradd --system --uid 10001 --no-create-home boite
+# Utilisateur sans droits.
+RUN useradd --system --uid 10001 --no-create-home boite \
+ && mkdir /donnees && chown boite /donnees && chmod 700 /donnees
+# Seul dossier où l'application écrit : le journal de consommation (volume Docker, voir compose.yaml).
+ENV BFIA_DONNEES=/donnees
 USER boite
 
 EXPOSE 8000
