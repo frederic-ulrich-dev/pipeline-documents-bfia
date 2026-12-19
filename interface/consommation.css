@@ -16,3 +16,6 @@ dialog.large-fenetre { width: min(94vw, 900px); }
 .tableau-conso th, .tableau-conso td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--bord); white-space: nowrap; }
 .tableau-conso th:nth-child(-n+2), .tableau-conso td:nth-child(-n+2) { text-align: left; }
 .tableau-conso th { font-weight: 600; color: var(--secondaire); }
+/* Choix du nombre de pièces à traiter, à côté du bouton « Traiter ». */
+.nombre-lot { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--secondaire); }
+.nombre-lot input { width: 92px; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 10px; background: var(--blanc); }
