@@ -11,6 +11,8 @@
   <script type="module" src="/guide.js"></script>
   <link rel="stylesheet" href="/evaluation.css">
   <script type="module" src="/evaluation.js"></script>
+  <link rel="stylesheet" href="/consommation.css">
+  <script type="module" src="/consommation.js"></script>
 </head>
 <body>
   <svg class="symboles" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -48,6 +50,16 @@
     </div>
     <input id="fichiers" type="file" multiple accept=".pdf,.zip" hidden>
     <p id="message" role="status" aria-live="polite"></p>
+    <section id="conso" class="conso" aria-labelledby="titre-conso">
+      <div class="conso-tete">
+        <h2 id="titre-conso">Consommation du modèle</h2>
+        <div>
+          <button type="button" class="discret" id="conso-actualiser">Actualiser</button>
+          <button type="button" id="conso-detail" aria-haspopup="dialog" hidden>Détail par modèle</button>
+        </div>
+      </div>
+      <div id="conso-chiffres" class="conso-chiffres" aria-live="polite"></div>
+    </section>
     <div id="accueil">
       <section class="paysage" aria-labelledby="depot">
         <div>
@@ -82,6 +94,18 @@
     </section>
     <footer><svg><use href="#verrou"/></svg><span>Les fichiers restent sur cet ordinateur jusqu’au lancement du traitement. Pièces et fiches survivent à l’actualisation et s’effacent après la fermeture de l’onglet. Une clé collée reste en mémoire jusqu’à l’actualisation de l’onglet. Une clé enregistrée avec coffre.py reste chiffrée sur le serveur.</span></footer>
   </main>
+  <dialog id="fenetre-conso" class="large-fenetre" aria-labelledby="titre-detail-conso">
+    <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
+    <h2 id="titre-detail-conso">Consommation par modèle et par étape</h2>
+    <p>Jetons et coût de chaque appel au modèle, selon le tarif enregistré pour le jour de l’appel. Les jetons « écrits » sont mis en cache et facturés plus cher que l’entrée normale.</p>
+    <div class="defile">
+      <table class="tableau-conso">
+        <thead><tr><th>Modèle</th><th>Étape</th><th>Appels</th><th>Entrée</th><th>Lus en cache</th><th>Écrits en cache</th><th>Sortie</th><th>Coût</th></tr></thead>
+        <tbody id="conso-lignes"></tbody>
+      </table>
+    </div>
+    <p id="conso-total"></p>
+  </dialog>
   <dialog id="acces" aria-labelledby="titre-cle">
     <form id="configuration" autocomplete="off">
       <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
