@@ -1,0 +1,175 @@
+import json
+import os
+import secrets
+import tempfile
+import threading
+import unittest
+from http.client import HTTPConnection
+from pathlib import Path
+from unittest.mock import patch
+
+import consommation
+from app import creer_serveur
+from consommation import Journal, Mesure, lire_usage, rapport
+from modele import ErreurModele, Modele
+
+
+USAGE_RESPONSES = {"input_tokens": 2000, "input_tokens_details": {"cached_tokens": 500},
+                   "output_tokens": 300, "output_tokens_details": {"reasoning_tokens": 120}}
+
+
+def reponse_extraction(usage=USAGE_RESPONSES):
+    sortie = {"fournisseur": "Menuiserie", "date": "2026-12-07", "numero": "MB-1207",
+              "ht": "2733.00", "tva": "221.37", "ttc": "2954.35"}
+    return {"status": "completed", "usage": usage, "output": [{"type": "message", "content": [
+        {"type": "output_text", "text": json.dumps(sortie)}]}]}
+
+
+class ConsommationTest(unittest.TestCase):
+    def setUp(self):
+        self.dossier = tempfile.TemporaryDirectory()
+        self.base = Path(self.dossier.name) / "consommation.db"
+        self.journal = Journal(self.base)
+
+    def tearDown(self):
+        self.dossier.cleanup()
+
+    def tarif(self, modele="gpt-6-luna", entree="2", cache="0.5", sortie="8", depuis="2026-01-01"):
+        consommation.ajouter_tarif(modele, entree, cache, sortie, "USD", "https://exemple.invalid/prix",
+                                   depuis=depuis, chemin=self.base)
+
+    def test_lire_usage_des_deux_formats_sans_inventer(self):
+        self.assertEqual(lire_usage(USAGE_RESPONSES), {"jetons_entree": 2000, "jetons_cache": 500,
+                                                       "jetons_sortie": 300, "jetons_raisonnement": 120})
+        chat = {"prompt_tokens": 40, "completion_tokens": 3, "prompt_tokens_details": {"cached_tokens": 0}}
+        self.assertEqual(lire_usage(chat)["jetons_entree"], 40)
+        self.assertEqual(lire_usage(chat)["jetons_sortie"], 3)
+        self.assertIsNone(lire_usage(chat)["jetons_raisonnement"])
+        for absent in (None, {}, {"input_tokens": "beaucoup"}, {"input_tokens": -5}, "texte"):
+            self.assertIsNone(lire_usage(absent)["jetons_entree"], absent)
+
+    def test_cout_au_tarif_du_jour_avec_cache(self):
+        self.tarif()
+        mesure = Mesure(lambda *args: reponse_extraction(), self.journal, document="abc")
+        Modele("sk-test", mesure).extraire(type("Doc", (), {"pdf": b"%PDF-"})(), "facture")
+        # (2000 - 500) × 2 + 500 × 0.5 + 300 × 8 = 5 650 par million
+        self.assertEqual(mesure.resume()["cout"], "0.005650")
+        self.assertEqual(mesure.resume()["devise"], "USD")
+        self.assertEqual(mesure.resume()["jetons_raisonnement"], 120)
+        self.assertEqual(mesure.appels[0]["operation"], "extraction")
+        self.assertEqual(mesure.appels[0]["modele"], "gpt-6-luna")
+
+    def test_rien_du_document_ni_de_la_cle_dans_la_base(self):
+        cle = "sk-secret-" + secrets.token_hex(8)
+        mesure = Mesure(lambda *args: reponse_extraction(), self.journal, document="empreinte")
+        Modele(cle, mesure).extraire(type("Doc", (), {"pdf": b"%PDF-contenu-prive"})(), "facture")
+        brut = self.base.read_bytes() + b"".join(p.read_bytes() for p in self.base.parent.glob("*-wal"))
+        for secret in (cle.encode(), b"contenu-prive", b"MB-1207", b"Menuiserie"):
+            self.assertNotIn(secret, brut, secret)
+
+    def test_erreur_notee_puis_relancee(self):
+        def refus(*args):
+            raise ErreurModele("Tri (429) · Limite", 429)
+        mesure = Mesure(refus, self.journal)
+        with self.assertRaises(ErreurModele):
+            Modele("sk-test", mesure).trier("Facture")
+        self.assertEqual(mesure.appels[0]["statut"], 429)
+        self.assertEqual(mesure.appels[0]["operation"], "tri")
+        self.assertEqual(rapport(chemin=self.base)["lignes"][0]["erreurs"], 1)
+
+    def test_journal_en_panne_ne_bloque_pas(self):
+        mesure = Mesure(lambda *args: reponse_extraction(), Journal("/nonexistent/dossier/interdit.db"))
+        with patch("builtins.print"):
+            fiche = Modele("sk-test", mesure).extraire(type("Doc", (), {"pdf": b"%PDF-"})(), "facture")
+        self.assertEqual(fiche["numero"], "MB-1207")
+        self.assertIsNone(mesure.resume()["cout"])
+
+    def test_rapport_tarifs_dates_et_appels_sans_tarif(self):
+        self.tarif(depuis="2026-01-01")
+        with consommation.ouvrir(self.base) as base:
+            for jour, document in (("2026-06-01", "a"), ("2026-12-01", "a"), ("2026-12-02", "b")):
+                base.execute("INSERT INTO appels_modele (date, document, profil, fournisseur, modele, operation, "
+                             "statut, duree, jetons_entree, jetons_cache, jetons_sortie) VALUES "
+                             "(?, ?, 'defaut', 'openai', 'gpt-6-luna', 'tri', 200, 1.0, 1000000, 0, 0)",
+                             (jour + "T10:00:00+00:00", document))
+            base.execute("INSERT INTO appels_modele (date, document, profil, fournisseur, modele, operation, "
+                         "statut, duree, jetons_entree, jetons_cache, jetons_sortie) VALUES "
+                         "('2026-12-03T10:00:00+00:00', 'c', 'defaut', 'openai', 'autre-modele', 'tri', 200, "
+                         "1.0, 10, 0, 0)")
+        base.close()
+        self.tarif(entree="4", depuis="2026-12-01")
+        donnees = rapport(chemin=self.base)
+        # 1 M de jetons à 2 USD (juin) + 2 × 1 M à 4 USD (décembre) ; « autre-modele » n'a pas de tarif.
+        self.assertEqual(donnees["total"]["cout"], "10.000000")
+        self.assertEqual(donnees["sans_tarif"], 1)
+        self.assertEqual(donnees["total"]["documents"], 3)
+        self.assertEqual(donnees["total"]["cout_moyen_document"], "3.333333")
+        self.assertEqual(rapport("2026-12-01", chemin=self.base)["total"]["appels"], 3)
+        self.assertEqual(rapport(chemin=Path(self.dossier.name) / "vide.db")["lignes"], [])
+
+    def test_ligne_de_commande(self):
+        with patch.dict(os.environ, {"BFIA_DONNEES": self.dossier.name}), patch("builtins.print") as afficher:
+            consommation.principal(["tarif", "--modele", "gpt-6-luna", "--entree", "1.25", "--cache", "0.125",
+                                    "--sortie", "10", "--devise", "usd", "--source", "https://exemple.invalid"])
+            consommation.principal(["tarifs"])
+            consommation.principal(["rapport"])
+        sortie = " ".join(str(appel) for appel in afficher.call_args_list)
+        self.assertIn("gpt-6-luna", sortie)
+        self.assertIn("Aucun appel enregistré.", sortie)
+        with self.assertRaises(SystemExit), patch("sys.stderr"):
+            consommation.principal(["tarif", "--modele", "x", "--entree", "-1", "--cache", "0", "--sortie", "0",
+                                    "--devise", "USD", "--source", "s"])
+
+
+class ServeurConsommationTest(unittest.TestCase):
+    def setUp(self):
+        self.dossier = tempfile.TemporaryDirectory()
+        self.environnement = patch.dict(os.environ, {"BFIA_DONNEES": self.dossier.name,
+                                                     "BFIA_COFFRE": "/nonexistent/.env.chiffre"})
+        self.environnement.start()
+        self.serveur = creer_serveur(0)
+        self.thread = threading.Thread(target=self.serveur.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self):
+        self.serveur.shutdown()
+        self.serveur.server_close()
+        self.thread.join()
+        self.environnement.stop()
+        self.dossier.cleanup()
+
+    def requete(self, route, methode="GET", corps=None, entetes=None):
+        port = self.serveur.server_port
+        connexion = HTTPConnection("127.0.0.1", port, timeout=5)
+        try:
+            connexion.request(methode, route, corps, {"Host": f"127.0.0.1:{port}"} | (entetes or {}))
+            reponse = connexion.getresponse()
+            return reponse.status, json.loads(reponse.read())
+        finally:
+            connexion.close()
+
+    def test_traitement_mesure_et_rapport(self):
+        from test_lecture import pdf_vide
+        port = self.serveur.server_port
+        consommation.ajouter_tarif("gpt-6-luna", "2", "0.5", "8", "USD", "https://exemple.invalid",
+                                   depuis="2026-01-01")
+        with patch("modele.envoyer", side_effect=lambda *a: reponse_extraction()), \
+                patch("app.envoyer", side_effect=lambda *a: reponse_extraction()):
+            statut, fiche = self.requete("/api/traiter", "POST", pdf_vide(), {
+                "Origin": f"http://127.0.0.1:{port}", "Content-Type": "application/pdf",
+                "X-Fichier": "piece.pdf", "X-Type": "facture", "Authorization": "Bearer sk-" + "t" * 20})
+        self.assertEqual(statut, 200)
+        self.assertEqual(fiche["consommation"]["appels"], 1)
+        self.assertEqual(fiche["consommation"]["cout"], "0.005650")
+        statut, resume = self.requete("/api/consommation")
+        self.assertEqual(statut, 200)
+        self.assertEqual(resume["total"]["documents"], 1)
+        self.assertEqual(resume["lignes"][0]["operation"], "extraction")
+
+    def test_rapport_vide_sans_base(self):
+        self.assertEqual(self.requete("/api/consommation"), (200, {"lignes": [], "total": None,
+                                                                    "sans_tarif": 0, "depuis": None}))
+
+
+if __name__ == "__main__":
+    unittest.main()
