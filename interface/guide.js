@@ -33,6 +33,8 @@ function changerPlan(technique) {
   id("technique").setAttribute("aria-pressed", String(technique))
   id("metier").setAttribute("aria-pressed", String(!technique))
   if (technique) choisir("scenarios", "assiste")
+  id("fiche-technique").hidden = !technique
+  if (technique) id("fiche-technique").open = true
   afficher()
 }
 
@@ -41,7 +43,7 @@ function afficher() {
   const scenario = technique ? processus.technique : processus[selection("scenarios")]
   const format = selection("formats")
   const explication = format === "simple" ? "Cliquez sur une activité pour l’ouvrir."
-    : technique ? "Les fonctions Python figurent dans les activités." : "17 repères pour un PDF, toutes branches comprises."
+    : technique ? "Ouvrez une activité pour retrouver le fichier et la fonction." : "17 repères pour un PDF, toutes branches comprises."
   id("contexte").textContent = scenario.contexte + " " + explication
   id("legende").hidden = format === "texte"
   afficherProcessus(id("schema"), scenario, format, montrerEtape)
@@ -66,7 +68,12 @@ for (const groupe of ["niveaux", "scenarios", "formats"]) {
   }
 }
 
-id("technique").onclick = () => changerPlan(true)
+function voirTechnique() {
+  changerPlan(true)
+  id("plans").scrollIntoView({ block: "start" })
+}
+
+id("technique").onclick = voirTechnique
 id("metier").onclick = () => changerPlan(false)
 
 const total = 295435
@@ -86,7 +93,7 @@ function simuler() {
   resultat.textContent = (qr === total ? "OK" : "À vérifier") + " · " + motif
   id("origine-lot").textContent = id("cas").value === "original"
     ? "Exemple des 8 PDF de l’exercice" : "Simulation sur les 8 PDF · QR du 05 modifié"
-  id("revues").textContent = qr === total ? "1 fiche à revoir · 7 OK" : "2 fiches à revoir · 6 OK"
+  id("revues").textContent = qr === total ? "1 facture à revoir pour son QR" : "2 factures à revoir pour leur QR"
   id("alerte-05").textContent = "05 · " + motif + "."
 }
 
@@ -178,13 +185,23 @@ function ouvrirGuide() {
     if (document.querySelector("dialog[open]")) return
     guide.showModal()
   }
-  if (location.hash === "#bpmn") {
+  if (location.hash === "#technique-c") {
+    guide.querySelector('#niveaux [data-id="expert"]').click()
+    id("technique").focus({ preventScroll: true })
+    id("plans").scrollIntoView({ block: "start" })
+  } else if (location.hash === "#bpmn") {
     id("titre-schema").focus({ preventScroll: true })
     id("bpmn").scrollIntoView({ block: "start" })
   } else guide.scrollTop = 0
 }
 
-const liensGuide = ["#parcours", "#bpmn"]
+const liensGuide = ["#parcours", "#bpmn", "#technique-c"]
+guide.querySelector(".acces-technique").onclick = evenement => {
+  if (location.hash === "#technique-c") {
+    evenement.preventDefault()
+    ouvrirGuide()
+  }
+}
 id("temps").oninput = estimerTemps
 id("cas").onchange = simuler
 id("guide").onclick = ouvrirGuide

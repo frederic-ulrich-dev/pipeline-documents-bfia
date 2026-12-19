@@ -6,6 +6,42 @@ Le bouton « Présentation · 2 min » dans « Le parcours » et le lien `/#pres
 
 Le contrôle dans Chrome couvre les flèches, la télécommande, les notes, le plein écran, le retour au guide et l’impression des cinq pages. La présentation ne lit aucun document de la séance. Les quatre tests de la présentation passent.
 
+## 19 décembre 2026 · Présentation et reprise de la séance
+
+La version locale du port 8002 réunit le lecteur et les changements de la branche principale jusqu’à la fusion de la PR #29. La boîte affiche la consommation. Le navigateur enregistre les pièces et les fiches dans IndexedDB, avec un identifiant de séance dans sessionStorage. Une clé collée reste en mémoire et doit être saisie à nouveau après actualisation. Une ancienne page chargée avant cette évolution ne peut pas enregistrer rétroactivement ses pièces.
+
+- Le lien `/#technique-c` ouvre la fiche d’architecture et le schéma détaillé. Le format simplifié passe en vertical lorsque des choix sont imbriqués. La fiche précise le rôle du navigateur, de FastAPI, des bibliothèques PDF et QR, du modèle, des contrôles et du stockage.
+- Le plein écran du navigateur est accessible depuis la boîte, le guide et le lecteur, sans installation. La fiche 05 reste sélectionnée au changement d’affichage dans le lecteur.
+- Chrome a restauré les huit aperçus après actualisation sans relancer la lecture. La fiche 05 traitée avec une réponse simulée conserve les montants et les informations de consommation. La fin tardive d’une lecture ne réenregistre plus une pièce retirée.
+- Contrôles visuels de 320 à 1 366 px, dont la vue du projecteur à 1 366 × 768. Les six tests du guide et 179 tests Python passent. Deux contrôles de droits Unix sont ignorés sous Windows. Les tests de rejet des en-têtes de page évitent d’envoyer un PDF que le serveur refuserait avant de le lire.
+
+## 19 décembre 2026 · Lecteur de documents (#11)
+
+La réception doit pouvoir retrouver sur le document les passages analysés, les contrôles et les éléments restant à examiner. Le travail part de la version 322d98e.
+
+1. Inventorier localement les zones de chaque page, puis mesurer la couverture indépendamment du statut de la fiche.
+2. Relier les passages aux contrôles des montants et du destinataire, aux clauses des offres et aux actions demandées par les courriers.
+3. Présenter la page et ses explications côte à côte. Préserver la lecture sans clé et le protocole des tests de modèles.
+4. Vérifier les huit PDF, les documents incomplets, le clavier, le tactile et la navigation entre les pages.
+
+Le calcul de couverture est vérifié sur plusieurs pages. Une anomalie identifiée compte comme analysée. Un inventaire incomplet rend le pourcentage indéterminé.
+
+### Résultat et vérifications
+
+Le lecteur affiche le rendu original et les zones de texte ou de QR. La lecture locale commence à l’import. Le traitement enrichi tient compte des courriers et rattache les explications à la page source. La fiche et le tableau distinguent la couverture du résultat des contrôles.
+
+- Sur les huit PDF de l’exercice, les cinq QR et les huit destinataires ont été repérés. Le 04 signale un montant absent. Le 05 explique l’écart de 21.70 CHF. Le 06 détaille la déduction de 400 CHF. Le 08 distingue l’inscription et la cotisation future.
+- Les 126 tests Python passent sous Linux avec le lot. Sous Windows, 125 passent et le contrôle des droits Unix du coffre échoue comme avant cette branche. Le correctif est suivi dans la PR #24. Les trois tests du guide passent.
+- Les parcours navigateur couvrent le survol, le clavier, les filtres, le retour à la bonne pièce, le zoom, plusieurs pages, un scan et une extraction interrompue. Affichage contrôlé de 320 à 1 365 px. Les réponses du modèle sont simulées.
+- La PR #25 modifie également l’appel au traitement dans `app.py`. Conserver à l’intégration la mesure de consommation et les paramètres du lecteur. Aucune fusion effectuée.
+
+### Fusion locale pour la présentation
+
+- Le lecteur de la PR #23 est réuni avec le dernier `main` récupéré, qui comprend la mesure de consommation, le correctif Windows et FastAPI. Les deux serveurs réutilisent le même traitement et les mêmes règles de réponse pour l’aperçu, le rendu des pages et l’extraction mesurée.
+- Le BPMN du guide suit le PDF de l’import à la fiche. Le parcours local montre les zones et leur couverture. La décision « Enrichir avec le modèle ? » ouvre le tri et l’extraction, puis la mesure des appels.
+- Sous Windows, 179 tests Python réussis sur les deux serveurs. Deux contrôles de droits Unix sont ignorés. Les quatre tests du guide et la recette du lecteur et du BPMN sur FastAPI passent. Les tests du modèle utilisent des réponses simulées.
+- La version de présentation tourne via `serveur.py --port 8002` dans la branche locale d’intégration.
+
 ## 18 décembre 2026
 
 L’hôtel veut classer une série de pièces, retrouver le document original et comprendre les écarts de paiement. La réception choisit les PDF sur son ordinateur et consulte une fiche par document. Le tri manuel doit permettre de poursuivre la lecture sans refaire le classement.

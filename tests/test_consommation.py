@@ -221,6 +221,39 @@ class ServeurConsommationTest(unittest.TestCase):
         self.assertEqual(self.requete("/api/consommation"), (200, {"lignes": [], "total": None,
                                                                     "sans_tarif": 0, "depuis": None}))
 
+    def test_lecture_locale_et_extraction_mesuree_sur_la_meme_fiche(self):
+        from test_lecture import pdf_vide
+        from test_modele_lecteur import exemple, reponse
+
+        pdf = pdf_vide()
+        entetes = {"Origin": f"http://127.0.0.1:{self.serveur.server_port}",
+                   "Content-Type": "application/pdf", "X-Fichier": "courrier.pdf", "X-Lecteur": "1"}
+        resultat = reponse(exemple("autre")) | {"usage": USAGE_RESPONSES}
+
+        def repondre(*_):
+            return resultat
+
+        def modele_simule(cle, poster=repondre):
+            return Modele(cle, poster)
+
+        with patch("app.Modele", side_effect=modele_simule) as modele, \
+                patch("app.envoyer", side_effect=repondre) as appel:
+            code, apercu = self.requete("/api/apercu", "POST", pdf, entetes)
+            self.assertEqual(code, 200)
+            self.assertIn("couverture", apercu["lecture"])
+            self.assertNotIn("consommation", apercu)
+            modele.assert_not_called()
+            self.assertIsNone(self.requete("/api/consommation")[1]["total"])
+
+            traitement = entetes | {"X-Type": "autre", "Authorization": "Bearer " + secrets.token_hex(20)}
+            code, fiche = self.requete("/api/traiter", "POST", pdf, traitement)
+            self.assertEqual(code, 200)
+            self.assertTrue(fiche["lecture"]["modele"])
+            self.assertEqual(fiche["consommation"]["appels"], 1)
+            self.assertEqual(fiche["consommation"]["jetons_entree"], USAGE_RESPONSES["input_tokens"])
+            self.assertEqual(appel.call_args.args[0], "responses")
+            self.assertEqual(self.requete("/api/consommation")[1]["total"]["appels"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

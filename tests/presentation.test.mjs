@@ -16,8 +16,11 @@ test("Les cinq vues expliquent le traitement réellement configuré et les limit
     "Decisions", "Responses", modele, seuil + " %", "IndexedDB", "SQLite", "à la main"]) {
     assert.ok(contenu.includes(terme), terme)
   }
+  const routes = lire("app.py").match(/^ROUTES_LIMITEES = \{([^}]+)\}/m)[1]
+  const serveur = lire("serveur.py")
+  assert.ok(serveur.includes("for route in ROUTES_LIMITEES"))
   for (const route of ["/api/traiter", "/api/apercu"]) {
-    for (const fichier of ["app.py", "serveur.py"]) assert.ok(lire(fichier).includes(route))
+    assert.ok(routes.includes(route), route)
     assert.ok(contenu.includes(route))
   }
   assert.ok(vues.every(v => v.titre && v.note && v.nom))

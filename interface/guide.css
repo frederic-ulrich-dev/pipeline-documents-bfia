@@ -27,6 +27,34 @@ body:has(#aide[open]) { overflow: hidden; }
   gap: 12px;
 }
 .guide-haut .large { min-height: 66px; }
+.acces-technique { margin-left: auto; }
+#aide #fiche-technique {
+  margin: 14px 0 18px;
+  padding: 4px clamp(14px, 2vw, 28px);
+  border: 1px solid var(--bord);
+  background: var(--blanc);
+  border-radius: 14px;
+}
+#fiche-technique > summary { font: 24px/1.2 var(--serif); letter-spacing: -.02em; }
+.technologies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px 28px;
+  margin: 8px 0 18px;
+}
+.technologies div { border-top: 1px solid var(--bord); padding-top: 12px; }
+.technologies dt { color: var(--sapin); font-weight: 600; font-size: 14px; }
+.technologies dd { font-size: 15px; text-align: left; color: #344f45; line-height: 1.45; }
+.technologies strong { display: block; margin: 3px 0 6px; font-size: 17px; color: var(--encre); }
+#fiche-technique .preuve-technique { color: #663e05; padding: 11px 14px; background: #fff3de; border-radius: 8px; margin: 0; }
+.preuve-technique strong:first-child { margin-right: 10px; }
+.precision-technique { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .guide-haut .nom-guide { display: none; }
+  .guide-haut .large { width: 94%; gap: 4px; }
+  .acces-technique { margin-left: 0; font-size: 13px; }
+  #fiche-technique > summary { font-size: 21px; }
+}
 .nom-guide { font: 23px var(--serif); letter-spacing: -.035em; }
 .guide-corps { padding: 30px 0 54px; }
 .guide-corps .ligne-guide { flex-wrap: wrap; }

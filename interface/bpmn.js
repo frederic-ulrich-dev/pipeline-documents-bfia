@@ -120,17 +120,20 @@ function liste(etapes) {
 export function afficherProcessus(zone, processus, format, ouvrir) {
   if (format === "texte") {
     const debut = processus.depart ? "1. PDF reçu" : processus.debut
+    const fin = processus.fin?.numero ? processus.fin.numero + ". " + processus.fin.nom : processus.fin?.nom
     zone.replaceChildren(creer("p", "intro", "Début du parcours · " + debut), liste(processus.detail),
-      creer("strong", "fin-texte", processus.fin ? "17. " + processus.fin.nom : "Fin du traitement"),
-      creer("p", "conclusion", "Si un contrôle échoue, la réception examine l’alerte et reprend le PDF. Sinon, la fiche est classée OK. Aucun paiement ne part de l’application."))
+      creer("strong", "fin-texte", fin || "Fin du traitement"),
+      creer("p", "conclusion", "La réception retrouve les alertes dans la fiche et les compare au PDF avant de prendre une décision."))
     return
   }
-  const dessin = creer("div", "trajet " + format)
+  const branches = processus[format].some(etape => etape.branches)
+  const dessin = creer("div", "trajet " + (format === "simple" && branches ? "vertical" : format))
   const complet = format === "detail" && processus.reperes
   dessin.append(evenement(complet ? processus.depart : { nom: processus.debut }))
   for (const etape of processus[format]) {
     dessin.append(liaison(), noeud(etape, ouvrir))
   }
-  dessin.append(liaison(), complet ? evenement(processus.fin) : resultats())
+  const fin = complet || !processus.reperes ? processus.fin : null
+  dessin.append(liaison(), fin ? evenement(fin) : resultats())
   zone.replaceChildren(dessin)
 }
