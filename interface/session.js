@@ -212,39 +212,77 @@ function demander(lot, type) {
   else traiter(lot, type)
 }
 
+// Traitement en parallèle : PARALLELE pièces à la fois (le serveur en accepte 2, voir serveur.py).
+// Un serveur occupé (429) ou une panne passagère (5xx, réseau) : on attend puis on réessaie.
+// Clé refusée ou accès interdit (401, 403, 404) : le lot s'arrête, inutile d'insister.
+const PARALLELE = 2
+const ESSAIS = 5
+const pause = ms => new Promise(fin => setTimeout(fin, ms))
+
+async function traiterUne(doc, type) {
+  for (let essai = 1; ; essai++) {
+    try {
+      doc.fiche = await requete("traiter", doc.fichier, type)
+      doc.erreur = ""
+      return
+    } catch (erreur) {
+      // 429 : la limite de 30 traitements par minute se libère d'elle-même, on patiente plus longtemps.
+      if (erreur.statut === 429 && essai < 3 * ESSAIS) {
+        await pause(8000)
+        continue
+      }
+      const passager = !erreur.statut || erreur.statut >= 500
+      if (passager && essai < ESSAIS) {
+        await pause(Math.min(4000 * essai, 20000))
+        continue
+      }
+      doc.erreur = erreur.message
+      if (erreur.statut === 401) oublierCle()
+      if ([401, 403, 404].includes(erreur.statut)) throw erreur
+      return
+    }
+  }
+}
+
 async function traiter(lot, type) {
   occupe = true
   filtre = false
+  const file = lot.slice()
   let faits = 0
   let arret
-  for (const doc of lot) {
-    doc.erreur = ""
-    doc.enCours = true
-    selection = doc
-    informer("Traitement · " + (faits + 1) + " sur " + lot.length + " · " + doc.fichier.name)
-    afficher()
-    try {
-      doc.fiche = await requete("traiter", doc.fichier, type)
-      faits++
-    } catch (erreur) {
-      doc.erreur = erreur.message
-      if (erreur.statut === 401) oublierCle()
-      if (!erreur.statut || erreur.statut >= 500 || [401, 403, 404, 429].includes(erreur.statut))
+  for (const doc of lot) doc.erreur = ""
+  if (!lot.includes(selection)) selection = lot[0]
+  const suivre = () => informer("Traitement en parallèle · " + faits + " sur " + lot.length + " terminés"
+    + (file.length ? " · " + file.length + " en attente" : ""))
+  suivre()
+  afficher()
+  const ouvrier = async () => {
+    while (!arret && file.length) {
+      const doc = file.shift()
+      doc.enCours = true
+      afficher()
+      try {
+        await traiterUne(doc, type)
+      } catch (erreur) {
         arret = "Traitement suspendu. " + erreur.message
-      else faits++
-    } finally {
-      doc.enCours = false
-      memoriser(doc)
+      } finally {
+        doc.enCours = false
+        memoriser(doc)
+      }
+      faits++
+      suivre()
+      afficher()
+      window.dispatchEvent(new Event("consommation"))
     }
-    if (arret) break
   }
+  await Promise.all(Array.from({ length: Math.min(PARALLELE, lot.length) }, ouvrier))
   occupe = false
   window.dispatchEvent(new Event("consommation"))
-  selection = arret ? selection : lot.find(aRevoir) || lot[0]
+  if (!arret && !selection?.fiche) selection = lot.find(aRevoir) || lot[0]
   const erreurs = lot.filter(doc => doc.erreur).length
   informer(arret || (erreurs
     ? "Traitement terminé avec " + erreurs + " erreur(s). Les pièces en erreur peuvent être relancées."
-    : "Traitement terminé. Sélectionnez une ligne pour consulter sa fiche."), !!erreurs)
+    : "Traitement terminé. Sélectionnez une ligne pour consulter sa fiche."), !!(arret || erreurs))
   afficher()
 }
 
