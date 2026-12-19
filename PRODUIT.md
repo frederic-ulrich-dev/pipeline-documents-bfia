@@ -2,6 +2,8 @@
 
 ## 19 décembre 2026
 
+> **Mise à jour du 19.12** : la cible est tranchée, ce sera un **outil d’entreprise** (hôtels, PME) accessible sur invitation, et non le grand public. La suite est dans `PRD.md`.
+
 Le professeur a validé l’exercice. Nous voulons maintenant en faire un produit vendable au grand public. Ce document liste ce qui manque, dans l’ordre où il faut s’en occuper. Chaque point est marqué **FAIT** (constaté dans le code ou en essai) ou **HYPOTHÈSE** (à vérifier avant d’y mettre du temps).
 
 ### Point de départ
