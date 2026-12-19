@@ -1,0 +1,6 @@
+# Produits par les scripts du banc : ils restent sur le poste, jamais dans Git.
+lot/
+lot-*/
+sortie/
+attendu.json
+*.jsonl

@@ -1,0 +1,4 @@
+# Banc d'essai seulement (en plus du requirements.txt de la racine). L'image Docker ne les installe pas.
+reportlab==5.1.3
+segno==1.6.6
+pillow==13.0.0
