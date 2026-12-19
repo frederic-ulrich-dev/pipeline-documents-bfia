@@ -126,6 +126,7 @@ On reprend la technique du banc d’essai de la PR #10 : une enveloppe autour de
 - **Côté serveur** (Jonnhy et Claude) : FastAPI, base, connexion, consommation, purge, déploiement. On garde le contrat des routes existantes.
 - **Nouveaux écrans** dans des fichiers à part, pour éviter les conflits : `interface/connexion.html`, `interface/consommation.js`, etc. L’historique et le quota doivent s’afficher dans la liste existante (`session.js`). On les intègre **avec Fred**, après la fusion de #11.
 - **Banc d’essai (PR #10)** : à fusionner avant le §7.5.
+- **David (parcours d’apprentissage, `ACCOMPAGNEMENT.md`)** : 9 tâches `parcours-david` (#13 à #21). Ce sont des textes, des relevés, une recette, et trois petits modules Python à contrat fixe (`retention.py`, `invitations.py`, `export_conso.py`), repris tels quels par E3, E5 et E6. **Jonnhy et Claude n’y travaillent pas.** Ces étapes avancent sans les attendre : en attendant, elles utilisent une version provisoire, remplacée par le module de David une fois sa PR fusionnée.
 - **À clarifier** : la branche `claude/affectionate-lovelace-1w82t7` contient un autre générateur et des **PDF commités**, contrairement à la règle du dépôt. Elle fait doublon avec la PR #10.
 
 ## 12. Étapes (une issue par étape)
