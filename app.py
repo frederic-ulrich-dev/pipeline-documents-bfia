@@ -32,6 +32,8 @@ RESSOURCES = {
     "/sapin.svg": ("sapin.svg", "image/svg+xml"),
     "/evaluation.js": ("evaluation.js", "text/javascript"),
     "/evaluation.css": ("evaluation.css", "text/css"),
+    "/consommation.js": ("consommation.js", "text/javascript"),
+    "/consommation.css": ("consommation.css", "text/css"),
 }
 
 

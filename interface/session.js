@@ -232,6 +232,7 @@ async function traiter(lot, type) {
     if (arret) break
   }
   occupe = false
+  window.dispatchEvent(new Event("consommation"))
   selection = arret ? selection : lot.find(aRevoir) || lot[0]
   const erreurs = lot.filter(doc => doc.erreur).length
   informer(arret || (erreurs
