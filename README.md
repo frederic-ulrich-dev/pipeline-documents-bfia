@@ -56,6 +56,15 @@ Les prix ne sont jamais devinés. Recopiez-les depuis la page tarifaire officiel
 
 Un tarif saisi plus tard s’applique aussi aux appels passés depuis sa date d’effet. Les jetons d’entrée écrits en cache ont leur propre prix : pour GPT-5.6 et les modèles suivants, 1,25 fois le prix d’entrée pour un cache de 30 minutes et 2,5 fois pour 12 heures. Sans prix d’écriture saisi, ils sont comptés au prix d’entrée. Le même rapport est disponible en JSON sur `/api/consommation`.
 
+### Serveur FastAPI (étape E2)
+
+`serveur.py` est la nouvelle version du serveur, construite avec FastAPI. Elle a exactement le même contrat que `app.py` : mêmes adresses, mêmes contrôles, mêmes messages. Les mêmes tests passent contre les deux serveurs (`tests/test_fastapi.py`). Docker utilise désormais `serveur.py`. En local, les deux se lancent de la même façon :
+
+```bash
+.venv/bin/python serveur.py      # FastAPI
+.venv/bin/python app.py          # ancien serveur, gardé tant que l’équipe n’a pas décidé de le retirer
+```
+
 ## Explorer le parcours sans clé
 
 Dans la boîte de réception, ouvrez **Le parcours** ou accédez au [guide sur le serveur local](http://localhost:8000/#parcours). Le guide utilise un exemple fixe de la facture 05. Il ne lit pas les pièces de votre séance. Fermez-le avec **Retour à la boîte** ou la touche Échap pour retrouver la fiche sélectionnée.
