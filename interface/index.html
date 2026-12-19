@@ -80,7 +80,7 @@
       </div>
       <aside id="fiche" aria-label="Fiche du document"></aside>
     </section>
-    <footer><svg><use href="#verrou"/></svg><span>Les fichiers restent sur cet ordinateur jusqu’au lancement du traitement. Une clé collée reste en mémoire jusqu’à l’actualisation de l’onglet. Une clé enregistrée avec coffre.py reste chiffrée sur le serveur.</span></footer>
+    <footer><svg><use href="#verrou"/></svg><span>Les fichiers restent sur cet ordinateur jusqu’au lancement du traitement. Pièces et fiches survivent à l’actualisation et s’effacent après la fermeture de l’onglet. Une clé collée reste en mémoire jusqu’à l’actualisation de l’onglet. Une clé enregistrée avec coffre.py reste chiffrée sur le serveur.</span></footer>
   </main>
   <dialog id="acces" aria-labelledby="titre-cle">
     <form id="configuration" autocomplete="off">
@@ -226,7 +226,7 @@
         </details>
         <details class="lire-bpmn"><summary>Où vont les données de la facture 05 ?</summary>
           <p><strong>Dans le guide</strong>, les chiffres de la menuiserie servent d’exemple. Changer le QR ou le scénario ne lit aucune pièce de la boîte et ne consomme aucun crédit.</p>
-          <p><strong>Sur votre ordinateur</strong>, « Lire localement » confie le PDF à Python. Il en extrait le texte et décode le QR. La fiche reste dans l’onglet jusqu’au retrait de la pièce, au rechargement ou à la fermeture de la page.</p>
+          <p><strong>Sur votre ordinateur</strong>, « Lire localement » confie le PDF à Python. Il en extrait le texte et décode le QR. La fiche reste dans l’onglet, même après actualisation, jusqu’au retrait de la pièce ou à la fermeture de l’onglet.</p>
           <p><strong>Chez OpenAI</strong>, lors du traitement automatique, Decisions reçoit le texte pour le tri. Responses reçoit ensuite le PDF complet de la facture, bulletin de paiement compris. Replier les coordonnées dans la fiche les cache à l’écran, sans modifier le document envoyé.</p>
         </details>
       </section>
