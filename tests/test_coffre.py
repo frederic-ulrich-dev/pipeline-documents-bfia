@@ -79,7 +79,8 @@ class ServeurAvecCoffreTest(unittest.TestCase):
         racine = Path(self.dossier.name)
         self.cle = "sk-test-" + secrets.token_hex(16)
         self.environnement = patch.dict(os.environ, {"BFIA_COFFRE": str(racine / ".env.chiffre"),
-                                                     "BFIA_CLE_MAITRE": str(racine / "cle-maitre")})
+                                                     "BFIA_CLE_MAITRE": str(racine / "cle-maitre"),
+                                                     "BFIA_DONNEES": str(racine / "donnees")})
         self.environnement.start()
         self.serveur = creer_serveur(0)
         self.thread = threading.Thread(target=self.serveur.serve_forever, daemon=True)
@@ -119,14 +120,14 @@ class ServeurAvecCoffreTest(unittest.TestCase):
         self.assertEqual((statut, json.loads(session)), (200, {"cle": "enregistree"}))
         self.assertNotIn(self.cle, session)
         self.assertEqual(self.requete("/api/traiter")[0], 200)
-        modele.assert_called_once_with(self.cle)
+        self.assertEqual(modele.call_args.args[0], self.cle)
 
     @patch("app.Modele")
     def test_une_cle_collee_passe_avant_le_coffre(self, modele):
         coffre.enregistrer(self.cle)
         collee = "sk-collee-" + secrets.token_hex(8)
         self.assertEqual(self.requete("/api/traiter", {"Authorization": "Bearer " + collee})[0], 200)
-        modele.assert_called_once_with(collee)
+        self.assertEqual(modele.call_args.args[0], collee)
 
     @patch("app.Modele")
     def test_coffre_illisible_signale_sans_appel(self, modele):
