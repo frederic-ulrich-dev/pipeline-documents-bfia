@@ -41,8 +41,8 @@ const tri = choix("Texte exploitable ?", {
     "Par exemple, un scan peut ne contenir qu’une image. Python demande alors un tri manuel sans envoyer de texte à Decisions.",
     "pipeline.py · traiter()")],
 })
-const extraire = tache("Relever les champs", "Responses", "Facture ou offre", "Données adaptées au type",
-  "Pour une facture, Python commence par le QR. Responses reçoit ensuite le PDF des factures et des offres. Pour un autre courrier, la fiche conserve simplement le classement.",
+const extraire = tache("Relever les champs", "Responses", "Pièce classée", "Données adaptées au type",
+  "Responses reçoit le PDF complet de chaque pièce classée. Python rattache les explications aux passages retrouvés dans la bonne page.",
   "pipeline.py · traiter()")
 const srcExtraction = "modele.py · extraire() → POST /v1/responses · input_file"
 const facture = tache("Lire la facture", "Responses", "PDF original et schéma de facture", "Fournisseur, date, numéro, HT, TVA et TTC",
@@ -51,18 +51,18 @@ const facture = tache("Lire la facture", "Responses", "PDF original et schéma d
 const offre = tache("Lire l’offre", "Responses", "PDF original et schéma d’offre", "Fournisseur, date, validité et lignes",
   "Pour chaque ligne, le modèle doit relever désignation, quantité et prix. La validité absente ou une ligne incomplète demandent une vérification.",
   srcExtraction)
-const courrier = tache("Classer le courrier", local, "Type « Autre »", "Fiche minimale",
-  "La pièce conserve son type et son nom. Aucun appel d’extraction ni décodage de QR n’est nécessaire.",
-  "pipeline.py · traiter()")
+const courrier = tache("Lire le courrier", "Responses", "Courrier et schéma", "Objet, démarche et délai",
+  "Le modèle identifie l’objet du courrier et les actions demandées. Sur le 08, il faut distinguer l’inscription de la cotisation future.",
+  srcExtraction)
 const verifier = tache("Contrôler la fiche", local, "Type et données relevées", "Statut et motifs éventuels",
-  "Pour une facture, Python exige le même montant sur le QR et la facture. Il tolère 0.02 CHF d’arrondi sur HT + TVA. Pour une offre, il contrôle la validité renseignée et chaque ligne. Pour un autre courrier, le classement suffit.",
-  "controle.py · controler()")
-const demanderApercu = tache("Demander un aperçu", accueil, "Pièce sélectionnée", "Demande de lecture locale",
-  "Le bouton « Lire localement » montre le texte et le QR avant le traitement. Vous pouvez aussi lancer directement le lot.",
-  "interface/session.js · lire()")
+  "Python compare le destinataire à l’établissement et exige le même montant sur le QR et la facture. Il tolère 0.02 CHF d’arrondi sur HT + TVA. Le lecteur contrôle les lignes et vérifie que les extraits du courrier correspondent au PDF.",
+  "controle.py · controler() → analyse.py · preparer()")
+const demanderApercu = tache("Explorer le PDF", accueil, "Pièce sélectionnée", "Zones et contrôles",
+  "Au survol, le lecteur montre l’explication déjà préparée. Un clic la fixe et Échap la libère.",
+  "interface/lecteur.js · ouvrirLecteur()")
 const apercu = tache("Lire localement", "app.py", "PDF, sans clé", "Texte et QR éventuel",
-  "L’aperçu permet de consulter le texte et le QR sans appeler le modèle. La pièce reste en attente. Vous pouvez ensuite lancer le traitement depuis sa fiche ou avec le lot.",
-  "POST /api/apercu → lecture.py · lire_texte() et lire_qr()")
+  "À l’import, le serveur local lit le texte et le QR, repère les zones de chaque page et calcule la couverture. La pièce reste à classer.",
+  "POST /api/apercu → reperage.py · inventorier() → analyse.py · preparer()")
 const preparer = tache("Préparer le PDF", "Navigateur", "Un fichier ou une archive", "Un document par requête",
   "Un PDF est conservé dans l’onglet. Pour un ZIP, le serveur local renvoie chaque PDF séparément. Rien ne part chez OpenAI lors de cet import.",
   "interface/session.js · importer() → POST /api/lot → lot.py · ouvrir_lot()")
@@ -98,7 +98,7 @@ const inscrire = tache("Compléter le tableau", accueil, "Document, champs et st
 const saisirType = tache("Choisir le type", accueil, "Texte extrait", "Type choisi ou incertain",
   "La réception lit le texte préparé par le logiciel. En cas de doute, elle revient au PDF original.")
 const preparerTexte = tache("Extraire le texte", "Logiciel", "PDF reçu", "Texte à l’écran",
-  "Le logiciel extrait le texte sans classer la pièce. Dans l’application, « Lire localement » permet d’essayer cette lecture sans clé.")
+  "Le logiciel extrait le texte sans classer la pièce. Dans l’application, « Explorer le PDF » permet d’essayer cette lecture sans clé.")
 const controleManuel = tache("Contrôler la fiche", accueil, "Champs recopiés et original", "Résultat des contrôles",
   "La réception compare les montants au centime, vérifie HT et TVA, ou relit les lignes de l’offre. Elle note les informations manquantes.")
 
@@ -118,7 +118,7 @@ function metier(version, contexte, simple) {
   const texte = definir(2, a ? lirePdf : c ? ouvrir : preparerTexte)
   const tri = definir(3, a ? classer : c ? trier : saisirType)
   const doute = question(4, "Type certain ?", [], [definir(5, c ? manuel : consulter)])
-  const autre = definir(8, a ? noter : c ? courrier : { ...courrier, acteur, source: "" })
+  const autre = definir(8, c ? courrier : noter)
   const devis = definir(9, c ? offre : saisirOffre)
   const paiement = definir(10, a ? scanner : qr)
   const entete = definir(11, c ? facture : saisirFacture)
@@ -144,7 +144,7 @@ export const processus = {
     "Scénario de comparaison. La réception fait chaque opération à la main, avec un lecteur indépendant pour le QR.",
     [classer, saisir, revue]),
   logiciel: metier("logiciel",
-    "Scénario de comparaison. Le logiciel lit le texte et le QR puis vérifie la saisie. Le bouton « Lire localement » permet déjà de tester la lecture.",
+    "Scénario de comparaison. Le logiciel lit le texte et le QR puis vérifie la saisie. Le bouton « Explorer le PDF » permet de tester la lecture.",
     [preparerTexte, saisirType, saisir, verifier]),
   assiste: metier("assiste",
     "Dans l’application, la réception lance le lot et reprend les cas incertains. Python lit le QR et contrôle les données.",
@@ -153,10 +153,10 @@ export const processus = {
     contexte: "Scénario C, côté technique. Suivez les données du navigateur à Python et aux deux API.",
     debut: "Lot reçu",
     simple: [lancer, envoyer, traitement, verifier],
-    detail: [importation, preparer, choix("Aperçu avant traitement ?", {
-      Oui: [demanderApercu, apercu], Non: [],
+    detail: [importation, preparer, apercu, choix("Aperçu avant traitement ?", {
+      Oui: [demanderApercu], Non: [],
     }), lancer, envoyer, ouvrir, tri, types, choix("Quel type de pièce ?", {
-      Facture: [qr, facture, format], Offre: [offre, format], Autre: [courrier],
+      Facture: [qr, facture, format], Offre: [offre, format], Autre: [courrier, format],
     }), verifier, afficher],
   },
 }

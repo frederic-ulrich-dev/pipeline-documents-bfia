@@ -11,6 +11,15 @@ La réception doit pouvoir retrouver sur le document les passages analysés, les
 
 Le calcul de couverture est vérifié sur plusieurs pages. Une anomalie identifiée compte comme analysée. Un inventaire incomplet rend le pourcentage indéterminé.
 
+### Résultat et vérifications
+
+Le lecteur affiche le rendu original et les zones de texte ou de QR. La lecture locale commence à l’import. Le traitement enrichi tient compte des courriers et rattache les explications à la page source. La fiche et le tableau distinguent la couverture du résultat des contrôles.
+
+- Sur les huit PDF de l’exercice, les cinq QR et les huit destinataires ont été repérés. Le 04 signale un montant absent. Le 05 explique l’écart de 21.70 CHF. Le 06 détaille la déduction de 400 CHF. Le 08 distingue l’inscription et la cotisation future.
+- Les 126 tests Python passent sous Linux avec le lot. Sous Windows, 125 passent et le contrôle des droits Unix du coffre échoue comme avant cette branche. Le correctif est suivi dans la PR #24. Les trois tests du guide passent.
+- Les parcours navigateur couvrent le survol, le clavier, les filtres, le retour à la bonne pièce, le zoom, plusieurs pages, un scan et une extraction interrompue. Affichage contrôlé de 320 à 1 365 px. Les réponses du modèle sont simulées.
+- La PR #25 modifie également l’appel au traitement dans `app.py`. Conserver à l’intégration la mesure de consommation et les paramètres du lecteur. Aucune fusion effectuée.
+
 ## 18 décembre 2026
 
 L’hôtel veut classer une série de pièces, retrouver le document original et comprendre les écarts de paiement. La réception choisit les PDF sur son ordinateur et consulte une fiche par document. Le tri manuel doit permettre de poursuivre la lecture sans refaire le classement.

@@ -29,7 +29,7 @@ class Document:
 
 
 def parcourir(contenu, traitement):
-    if not contenu.startswith(b"%PDF-") or len(contenu) > MAX_OCTETS:
+    if not isinstance(contenu, bytes) or not contenu.startswith(b"%PDF-") or len(contenu) > MAX_OCTETS:
         raise PdfInvalide("PDF non reconnu ou supérieur à 8 Mo.")
     try:
         with ACCES_PDF, pdfium.PdfDocument(contenu) as pdf:
@@ -72,17 +72,26 @@ def paiement(message):
     }
 
 
-def decoder_page(page):
+def rasteriser(page, couleur=False):
     largeur, hauteur = page.get_size()
     if not all(isfinite(n) and n > 0 for n in (largeur, hauteur)):
         raise PdfInvalide("Dimensions de page invalides.")
     echelle = min(2.5, 2600 / max(largeur, hauteur))
-    image = page.render(scale=echelle, grayscale=True)
+    return page.render(scale=echelle, grayscale=not couleur, rev_byteorder=couleur,
+                       limit_image_cache=True)
+
+
+def codes_qr(image):
+    pixels = memoryview(image.buffer).cast("B", shape=(image.height, image.stride))
+    codes = zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode,
+                                    text_mode=zxingcpp.TextMode.Plain)
+    return [(code.position, paiement(code.text)) for code in codes]
+
+
+def decoder_page(page):
+    image = rasteriser(page)
     try:
-        pixels = memoryview(image.buffer).cast("B", shape=(image.height, image.stride))
-        codes = zxingcpp.read_barcodes(pixels, formats=zxingcpp.BarcodeFormat.QRCode,
-                                        text_mode=zxingcpp.TextMode.Plain)
-        return [qr for code in codes if (qr := paiement(code.text))]
+        return [qr for _, qr in codes_qr(image) if qr]
     finally:
         image.close()
 
