@@ -42,6 +42,20 @@ Pour ne plus coller la clé à chaque actualisation, enregistrez-la une fois dan
 
 La clé est chiffrée dans `.env.chiffre`, ignoré par git. La clé qui la déchiffre est rangée hors du projet, dans `~/.config/boite-reception/cle-maitre` (lisible par vous seul). Le bouton affiche alors **Clé enregistrée**, et la page ne demande plus rien. Une clé collée dans la page reste prioritaire pour la séance. Chacun garde sa propre clé sur sa machine. Tant qu’il n’y a pas de comptes, toute personne qui atteint le serveur peut lancer des traitements payés avec cette clé : le serveur doit rester local ou derrière Tailscale.
 
+### Suivre la consommation (jetons et coûts)
+
+Chaque appel au modèle est noté dans `donnees/consommation.db` (ignoré par git) : opération (tri ou extraction), modèle, jetons d’entrée, en cache, de sortie et de raisonnement, durée, résultat. Aucun contenu de document n’y entre : le document n’est repéré que par l’empreinte de son PDF. Chaque fiche renvoyée par `/api/traiter` contient aussi un bloc `consommation` avec ce qu’elle a coûté.
+
+Les prix ne sont jamais devinés. Recopiez-les depuis la page tarifaire officielle, en prix par million de jetons :
+
+```bash
+.venv/bin/python consommation.py tarif --modele gpt-6-luna --entree … --cache … --sortie … --devise USD --source https://…
+.venv/bin/python consommation.py rapport                      # totaux par modèle et opération, coût moyen par document
+.venv/bin/python consommation.py rapport --depuis 2026-12-01
+```
+
+Un tarif saisi plus tard s’applique aussi aux appels passés depuis sa date d’effet. Le même rapport est disponible en JSON sur `/api/consommation`.
+
 ## Explorer le parcours sans clé
 
 Dans la boîte de réception, ouvrez **Le parcours** ou accédez au [guide sur le serveur local](http://localhost:8000/#parcours). Le guide utilise un exemple fixe de la facture 05. Il ne lit pas les pièces de votre séance. Fermez-le avec **Retour à la boîte** ou la touche Échap pour retrouver la fiche sélectionnée.

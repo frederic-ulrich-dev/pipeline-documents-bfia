@@ -12,3 +12,4 @@ __pycache__/
 *.har
 .playwright/
 .DS_Store
+donnees/

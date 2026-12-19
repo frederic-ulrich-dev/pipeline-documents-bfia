@@ -3,6 +3,7 @@ import io
 import json
 import re
 import secrets
+import tempfile
 import threading
 import unittest
 from http.client import HTTPConnection
@@ -18,7 +19,9 @@ class ServeurTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         # Jamais le vrai coffre de la machine pendant les tests : aucun appel payant possible.
-        cls.sans_coffre = patch.dict("os.environ", {"BFIA_COFFRE": "/nonexistent/.env.chiffre"})
+        cls.dossier_donnees = tempfile.TemporaryDirectory()
+        cls.sans_coffre = patch.dict("os.environ", {"BFIA_COFFRE": "/nonexistent/.env.chiffre",
+                                                     "BFIA_DONNEES": cls.dossier_donnees.name})
         cls.sans_coffre.start()
         cls.serveur = creer_serveur(0)
         cls.port = cls.serveur.server_port
@@ -32,6 +35,7 @@ class ServeurTest(unittest.TestCase):
         cls.serveur.server_close()
         cls.thread.join()
         cls.sans_coffre.stop()
+        cls.dossier_donnees.cleanup()
 
     def requete(self, route="/api/apercu", corps=None, entetes=None, methode="POST"):
         connexion = HTTPConnection("127.0.0.1", self.port, timeout=5)

@@ -39,6 +39,8 @@ Ouvrez <http://localhost:8080>. Un autre port se choisit avec `PORT_PUBLIC=8090 
 
 Après un `git pull`, relancez `docker compose up -d --build` pour reconstruire l’image.
 
+**Toujours relancer toute la pile** (`docker compose up -d`), jamais le seul service `app` (`--force-recreate app`). Nginx partage le réseau de l’app : si l’app est recréée seule, Nginx perd son réseau et la page ne répond plus. Un `docker compose up -d` complet répare tout. Vérifié sur le Mac mini.
+
 ### Avec la clé OpenAI enregistrée sur le serveur
 
 Sur la machine qui fait tourner Docker, enregistrez la clé une fois (`python coffre.py enregistrer`, voir le README). Lancez ensuite avec le fichier complémentaire :
@@ -48,6 +50,15 @@ docker compose -f compose.yaml -f compose.cle.yaml up -d --build
 ```
 
 Le coffre et la clé maître sont montés en lecture seule dans `/run/secrets`, jamais copiés dans l’image. Si la clé maître est ailleurs que dans `~/.config/boite-reception/cle-maitre`, indiquez son chemin dans `CLE_MAITRE=…`.
+
+### Consommation dans le conteneur
+
+Le journal des jetons et des coûts vit dans le volume Docker `donnees`, monté sur `/donnees`. C’est le seul endroit où l’application écrit, et il survit aux reconstructions. Les commandes passent par le conteneur :
+
+```bash
+docker compose exec app python consommation.py tarif --modele gpt-6-luna --entree … --cache … --sortie … --devise USD --source https://…
+docker compose exec app python consommation.py rapport
+```
 
 ## Utiliser un serveur à distance par SSH
 

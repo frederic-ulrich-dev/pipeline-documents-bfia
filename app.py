@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import re
 import threading
@@ -8,11 +9,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+from consommation import Journal, Mesure, rapport as rapport_consommation
 from coffre import CoffreInvalide, etat as etat_coffre, lire_cle
 from evaluation import plan as plan_evaluation, repondre_bilan
 from lecture import MAX_OCTETS, Document, PdfInvalide, lire_qr
 from lot import ouvrir_lot
-from modele import ErreurModele, Modele
+from modele import ErreurModele, Modele, envoyer
 from pipeline import traiter
 
 
@@ -91,6 +93,8 @@ class Requete(BaseHTTPRequestHandler):
             return self.repondre(200, plan_evaluation())
         if self.path == "/api/session":
             return self.repondre(200, {"cle": etat_coffre()})
+        if self.path == "/api/consommation":
+            return self.repondre(200, rapport_consommation())
         if self.path not in RESSOURCES:
             return self.erreur(404, "Page inconnue.")
         fichier, mime = RESSOURCES[self.path]
@@ -139,7 +143,10 @@ class Requete(BaseHTTPRequestHandler):
             if self.path == "/api/apercu":
                 resultat = {"texte": doc.texte, "qr": lire_qr(doc.pdf)}
             else:
-                resultat = traiter(doc, Modele(cle.removeprefix("Bearer ")), nature)
+                # Chaque appel au modèle est noté (jetons, durée, coût) : voir consommation.py.
+                mesure = Mesure(envoyer, Journal(), document=hashlib.sha256(contenu).hexdigest())
+                resultat = traiter(doc, Modele(cle.removeprefix("Bearer "), mesure), nature)
+                resultat["consommation"] = mesure.resume()
         except PdfInvalide as erreur:
             return self.erreur(422, str(erreur))
         except ErreurModele as erreur:
