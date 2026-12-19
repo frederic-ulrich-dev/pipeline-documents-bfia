@@ -24,13 +24,18 @@ class CoffreTest(unittest.TestCase):
     def tearDown(self):
         self.dossier.cleanup()
 
-    def test_aller_retour_et_fichiers_prives(self):
+    def test_aller_retour_sans_cle_en_clair(self):
         self.assertIsNone(coffre.lire_cle(self.coffre, self.maitre))
         self.assertEqual(coffre.etat(self.coffre, self.maitre), "absente")
         coffre.enregistrer(self.cle, self.coffre, self.maitre)
         self.assertEqual(coffre.lire_cle(self.coffre, self.maitre), self.cle)
         self.assertEqual(coffre.etat(self.coffre, self.maitre), "enregistree")
         self.assertNotIn(self.cle.encode(), self.coffre.read_bytes())
+
+    # Windows ignore les droits Unix (600, 700) : le dossier du profil y est déjà réservé à son propriétaire.
+    @unittest.skipIf(os.name == "nt", "droits de fichiers Unix")
+    def test_fichiers_lisibles_par_le_seul_proprietaire(self):
+        coffre.enregistrer(self.cle, self.coffre, self.maitre)
         for fichier in (self.coffre, self.maitre):
             self.assertEqual(stat.S_IMODE(fichier.stat().st_mode), 0o600, fichier)
         self.assertEqual(stat.S_IMODE(self.maitre.parent.stat().st_mode), 0o700)
