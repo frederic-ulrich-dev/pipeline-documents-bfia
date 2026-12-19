@@ -1,4 +1,4 @@
-import { afficherFiche, ligne } from "./fiche.js"
+import { afficherFiche, aRevoir, lectureDe, ligne } from "./fiche.js"
 import { ouvrirLecteur } from "./lecteur.js"
 
 const id = nom => document.getElementById(nom)
@@ -54,6 +54,7 @@ async function memoriser(doc) {
   } catch {
     return null
   }
+  if (!pieces.includes(doc)) return
   const { cle, rang, octets, fiche, apercu, erreur } = doc
   return magasin("readwrite", store => store.put({
     cle, seance: seanceId, rang, maj: Date.now(), nom: doc.fichier.name, octets, fiche, apercu, erreur,
@@ -93,11 +94,6 @@ function informer(message = "", erreur = false) {
   id("message").classList.toggle("incident", erreur)
 }
 
-function aRevoir(doc) {
-  return doc.erreur || doc.echecLocal || doc.fiche?.statut === "à vérifier" ||
-    (!doc.fiche && doc.apercu?.lecture?.alertes.length)
-}
-
 function enAttente() {
   return pieces.filter(doc => !doc.fiche)
 }
@@ -135,8 +131,10 @@ function afficher() {
   id("lancer").textContent = occupe ? "En cours…" : restant === 0 ? "Lot traité"
     : restant === 1 ? "Traiter 1 PDF" : "Traiter les " + restant + " PDF"
   for (const nom of ["ajouter", "choisir", "vider", "reglages", "tester"]) id(nom).disabled = occupe
-  id("reglages").querySelector("span").textContent = cle ? "Clé en mémoire"
+  const libelleCle = cle ? "Clé en mémoire"
     : coffre === "enregistree" ? "Clé enregistrée" : "Clé OpenAI"
+  id("reglages").querySelector("span").textContent = libelleCle
+  id("reglages").setAttribute("aria-label", libelleCle)
   id("vide").hidden = !!visibles.length
   id("liste").replaceChildren(...visibles.map(doc => ligne(doc, doc === selection, () => choisir(doc))))
   const courant = selection
@@ -144,9 +142,16 @@ function afficher() {
     confirmer: type => demander([courant], type),
     retirer: () => demanderRetrait(courant),
     lire: () => lire(courant),
-    consulter: () => ouvrirLecteur(courant, pieces, choisir),
+    consulter: () => explorer(courant),
     traiter: () => demander([courant]),
   }, occupe)
+}
+
+async function explorer(doc) {
+  if (!lectureDe(doc)) await lire(doc)
+  if (doc !== selection || occupe || document.querySelector("dialog[open]")) return
+  if (lectureDe(doc)) ouvrirLecteur(doc, pieces, choisir)
+  else if (!doc.echecLocal) informer("Relancez le serveur de cette version pour activer le lecteur.", true)
 }
 
 async function requete(route, fichier, type, lecteur = true) {
@@ -178,7 +183,6 @@ async function lire(doc) {
   doc.echecLocal = ""
   afficher()
   try {
-    // Serveur occupé (429, limite de 60 lectures par minute) : on patiente puis on réessaie.
     for (let essai = 1; ; essai++) {
       try {
         doc.apercu = await requete("apercu", doc.fichier)
@@ -189,7 +193,7 @@ async function lire(doc) {
         await pause(5000)
       }
     }
-    memoriser(doc)
+    await memoriser(doc)
   } catch (erreur) {
     doc.echecLocal = erreur.message
   } finally {
@@ -291,7 +295,7 @@ async function traiter(lot, type) {
         arret = "Traitement suspendu. " + erreur.message
       } finally {
         doc.enCours = false
-        memoriser(doc)
+        await memoriser(doc)
       }
       faits++
       suivre()
@@ -361,10 +365,13 @@ async function importer(fichiers) {
   }
   if (premier) selection = premier
   filtre = false
-  for (const doc of pieces.slice(debut)) {
+  const ajoutees = pieces.slice(debut)
+  for (const doc of ajoutees) {
     informer("Lecture locale · " + doc.fichier.name)
     await lire(doc)
   }
+  const echecs = ajoutees.filter(doc => doc.echecLocal).length
+  if (echecs) erreurs.push(echecs + " aperçu(s) indisponible(s). Sélectionnez « À vérifier » pour les reprendre.")
   occupe = false
   informer(erreurs.length ? erreurs.join(" / ") : "Lecture locale sans clé. « Traiter » envoie à OpenAI le texte puis le PDF des pièces classées, courriers compris.", !!erreurs.length)
   afficher()

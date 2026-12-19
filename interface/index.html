@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/guide.css">
   <link rel="stylesheet" href="/lecteur.css">
   <script type="module" src="/session.js"></script>
+  <script type="module" src="/ecran.js"></script>
   <script type="module" src="/guide.js"></script>
   <link rel="stylesheet" href="/evaluation.css">
   <script type="module" src="/evaluation.js"></script>
@@ -17,6 +18,8 @@
 </head>
 <body>
   <svg class="symboles" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="agrandir" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+    <symbol id="retrecir" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6"/></symbol>
     <symbol id="lecture" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M14 4v16M6 9h4m-4 4h3"/></symbol>
     <symbol id="recul" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
     <symbol id="avance" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
@@ -40,6 +43,7 @@
         <div>Les Mélèzes<small>Hôtel · Champéry</small></div>
       </div>
       <nav aria-label="Outils">
+        <button type="button" class="discret plein-ecran" hidden></button>
         <button class="discret" id="guide" aria-haspopup="dialog" aria-label="Le parcours"><svg><use href="#livre"/></svg><span>Le parcours</span></button>
         <button id="reglages"><svg><use href="#saisie"/></svg><span>Clé OpenAI</span></button>
       </nav>
@@ -101,25 +105,14 @@
       </div>
       <aside id="fiche" aria-label="Fiche du document"></aside>
     </section>
-    <footer><svg><use href="#verrou"/></svg><span>Le lecteur fonctionne sur le serveur local, sans clé. Le traitement avec OpenAI envoie le texte pour le tri, puis le PDF de chaque pièce classée, courriers compris. Ces appels peuvent être facturés. Pièces et fiches survivent à l’actualisation et s’effacent après la fermeture de l’onglet. Une clé enregistrée avec coffre.py reste chiffrée sur le serveur.</span></footer>
+    <footer><svg><use href="#verrou"/></svg><span>Le lecteur fonctionne en local, sans clé. Après actualisation du même onglet, le navigateur retrouve les pièces et les fiches enregistrées, mais oublie la clé collée. Le traitement avec OpenAI envoie le texte pour le tri, puis le PDF de chaque pièce classée, courriers compris. Ces appels peuvent être facturés.</span></footer>
   </main>
-  <dialog id="fenetre-conso" class="large-fenetre" aria-labelledby="titre-detail-conso">
-    <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
-    <h2 id="titre-detail-conso">Consommation par modèle et par étape</h2>
-    <p>Jetons et coût de chaque appel au modèle, selon le tarif enregistré pour le jour de l’appel. Les jetons « écrits » sont mis en cache et facturés plus cher que l’entrée normale.</p>
-    <div class="defile">
-      <table class="tableau-conso">
-        <thead><tr><th>Modèle</th><th>Étape</th><th>Appels</th><th>Entrée</th><th>Lus en cache</th><th>Écrits en cache</th><th>Sortie</th><th>Coût</th></tr></thead>
-        <tbody id="conso-lignes"></tbody>
-      </table>
-    </div>
-    <p id="conso-total"></p>
-  </dialog>
   <dialog id="lecteur" aria-label="Lecture interactive du PDF">
     <div class="bande-lecture">
       <button id="fermer-lecteur" class="discret" aria-label="Retour à la boîte de réception" autofocus><svg><use href="#recul"/></svg><span>Réception</span></button>
       <select id="document-lu" aria-label="Document à consulter"></select>
       <span id="mode-lecture"></span>
+      <button type="button" class="discret plein-ecran" hidden></button>
       <a id="fichier-lu" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le PDF dans un nouvel onglet"><span>PDF original</span><svg><use href="#ouvrir"/></svg></a>
     </div>
     <div class="plan-lecture">
@@ -141,7 +134,7 @@
           <p id="attente-page" role="status"></p>
           <div id="feuille" hidden></div>
         </div>
-        <p id="geste">Survolez une zone pour la lire. Cliquez pour l’épingler.</p>
+        <p id="geste-lecture">Survolez une zone pour la lire. Cliquez pour l’épingler.</p>
       </section>
       <aside id="panneau" aria-label="Analyse de la pièce">
         <div class="resume-lecture">
@@ -167,6 +160,18 @@
       </aside>
     </div>
   </dialog>
+  <dialog id="fenetre-conso" class="large-fenetre" aria-labelledby="titre-detail-conso">
+    <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
+    <h2 id="titre-detail-conso">Consommation par modèle et par étape</h2>
+    <p>Jetons et coût de chaque appel au modèle, selon le tarif enregistré pour le jour de l’appel. Les jetons « écrits » sont mis en cache et facturés plus cher que l’entrée normale.</p>
+    <div class="defile">
+      <table class="tableau-conso">
+        <thead><tr><th>Modèle</th><th>Étape</th><th>Appels</th><th>Entrée</th><th>Lus en cache</th><th>Écrits en cache</th><th>Sortie</th><th>Coût</th></tr></thead>
+        <tbody id="conso-lignes"></tbody>
+      </table>
+    </div>
+    <p id="conso-total"></p>
+  </dialog>
   <dialog id="acces" aria-labelledby="titre-cle">
     <form id="configuration" autocomplete="off">
       <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
@@ -186,6 +191,8 @@
     <div class="guide-haut">
       <div class="large">
         <div class="nom-guide"><img src="/sapin.svg" width="36" height="36" alt="">Les Mélèzes</div>
+        <a href="#technique-c" class="acces-technique">Fiche technique C</a>
+        <button type="button" class="discret plein-ecran" hidden></button>
         <button class="quitter discret" autofocus>Retour à la boîte<svg aria-hidden="true"><use href="#fermer"/></svg></button>
       </div>
     </div>
@@ -213,10 +220,10 @@
           <article data-lecon="moyen" hidden>
             <h3>Qui lit quoi dans la facture ?</h3>
             <p>Python lit le texte sur votre ordinateur. Le modèle GPT-6 Luna reçoit ce texte par <strong>Decisions</strong> et choisit un type. Un score de 97 % pour « Facture » concerne uniquement ce choix. Il ne garantit pas que le montant est juste.</p>
-            <p>Python décode ensuite le QR. Pour lire le total imprimé, <strong>Responses</strong> reçoit le PDF original. Python compare les deux montants obtenus séparément.</p>
+            <p>Python repère le QR localement dès l’import. Quand vous lancez le traitement, le serveur refait l’inventaire du PDF avant le tri. Pour lire le total imprimé, <strong>Responses</strong> reçoit le PDF original. Python compare les deux montants.</p>
             <details><summary>Modèle, API et clé, quelle différence ?</summary>
               <p>Le modèle de langage (LLM) interprète le contenu. Une API permet au programme de lui adresser une demande. Ici, le même modèle répond à une question à choix limité puis remplit une fiche pour les factures, les offres et les courriers.</p>
-              <p>La clé autorise les appels sur votre compte. Ses droits délimitent les opérations permises. Les deux appels peuvent consommer des crédits. L’onglet garde la clé en mémoire et la transmet au serveur local à chaque demande de traitement.</p>
+              <p>La clé autorise les appels sur votre compte. Ses droits délimitent les opérations permises. Les deux appels peuvent consommer des crédits. Le navigateur transmet la clé collée pour cette séance. Si une clé est enregistrée dans le coffre, le serveur peut l’utiliser directement.</p>
               <p>Notre application fixe le seuil de tri à 80 %. En dessous, si le type est incertain ou si le texte manque, la réception choisit le type. Le lot continue avec les autres pièces. Après confirmation, Python reprend cette pièce sans redemander le type au modèle.</p>
             </details>
           </article>
@@ -298,6 +305,44 @@
             <button data-id="texte" aria-pressed="false">Texte</button>
           </div>
         </div>
+        <details id="fiche-technique" hidden open>
+          <summary>Fiche technique C · Architecture et technologies</summary>
+          <dl class="technologies">
+            <div>
+              <dt>01 · Interface web</dt>
+              <dd><strong>HTML, CSS et JavaScript</strong>Le navigateur affiche les fiches, trace le BPMN et relie chaque zone du PDF à son explication. Le survol réutilise les résultats.</dd>
+            </div>
+            <div>
+              <dt>02 · Serveur local</dt>
+              <dd><strong>Python 3.12, FastAPI et Uvicorn</strong>Uvicorn reçoit les requêtes HTTP. FastAPI les dirige vers le traitement Python. Le navigateur envoie une requête par PDF, jusqu’à deux en parallèle.</dd>
+            </div>
+            <div>
+              <dt>03 · Lecture sans clé</dt>
+              <dd><strong>pypdfium2 et zxing-cpp</strong>La première bibliothèque lit le texte et dessine les pages. La seconde décode le QR suisse pour retrouver l’IBAN, le montant et la référence.</dd>
+            </div>
+            <div>
+              <dt>04 · Analyse sur demande</dt>
+              <dd><strong>OpenAI · gpt-6-luna</strong>Decisions classe le texte. Sous 80 % de confiance ou sans texte, la réception choisit le type. Responses reçoit ensuite le PDF classé et renvoie les champs au format JSON.</dd>
+            </div>
+            <div>
+              <dt>05 · Contrôles</dt>
+              <dd><strong>Python et Decimal</strong>Python vérifie le destinataire et compare les montants au centime. La couverture mesure les zones expliquées. Une erreur expliquée compte dans ce total.</dd>
+            </div>
+            <div>
+              <dt>06 · Stockage</dt>
+              <dd><strong>IndexedDB et SQLite</strong>Le navigateur conserve les PDF et les fiches de l’onglet. Sur le serveur, SQLite journalise les appels, les jetons, la durée et le coût si un tarif est défini.</dd>
+            </div>
+          </dl>
+          <p class="preuve-technique"><strong>Facture 05 · À vérifier</strong> 2 954.35 CHF imprimés − 2 932.65 CHF dans le QR = <strong>21.70 CHF d’écart.</strong> La réception demande confirmation au fournisseur.</p>
+          <details class="precision-technique">
+            <summary>Quels fichiers, quelles API et quelles données ?</summary>
+            <p><strong>Import.</strong> <code>session.js</code> envoie le ZIP à <code>/api/lot</code> puis chaque PDF à <code>/api/apercu</code>. Le serveur local rend une page à la demande via <code>/api/page</code>.</p>
+            <p><strong>Traitement.</strong> <code>POST /api/traiter</code> passe par <code>serveur.py</code>, <code>app.py</code> puis <code>pipeline.py</code>. Dans <code>modele.py</code>, le même modèle répond à deux demandes. <code>POST /v1/decisions</code> reçoit le texte et une question à choix fermé. Un type confirmé à la main évite cet appel. <code>POST /v1/responses</code> reçoit le PDF entier, bulletin compris, via <code>input_file</code>. Le schéma JSON impose la structure de la réponse. Python vérifie les valeurs.</p>
+            <p><strong>Contrôles.</strong> <code>controle.py</code> vérifie les montants et les lignes d’offre. <code>analyse.py</code> relie les résultats au document avec <code>destinataire.py</code> et <code>couverture.py</code>. <code>consommation.py</code> mesure les appels au modèle.</p>
+            <p><strong>Séance.</strong> <code>sessionStorage</code> relie l’onglet aux pièces enregistrées dans IndexedDB. Une actualisation oublie la clé collée. Le coffre facultatif <code>coffre.py</code> utilise Fernet de la bibliothèque <code>cryptography</code> pour chiffrer une clé sur le serveur.</p>
+            <p><strong>Déploiement.</strong> La démonstration tourne sur localhost. Le dépôt prévoit aussi un déploiement avec Docker Compose et Nginx.</p>
+          </details>
+        </details>
         <p id="contexte" aria-live="polite"></p>
         <div class="legende" id="legende">
           <span><i class="rectangle humaine"></i>Réception</span>
@@ -308,12 +353,13 @@
         <div id="schema"></div>
         <details class="lire-bpmn"><summary>Comment lire un schéma BPMN ?</summary>
           <p>BPMN est une notation pour représenter un processus. Suivez les flèches à partir du cercle fin. Chaque rectangle indique une tâche et son responsable. Au losange marqué d’une croix, suivez une seule branche selon la réponse. Un second losange peut réunir les chemins. Un cercle épais termine le parcours.</p>
-          <p>Les activités d’appel à OpenAI représentent les demandes du programme à un service externe. Changer de vue ne lance aucun traitement. « OK » indique que les contrôles prévus sont passés. La décision de payer reste humaine.</p>
+          <p>Pour suivre l’enchaînement réel, ouvrez <strong>Technique · C</strong>. Au losange « Enrichir avec le modèle ? », la branche Non mène au lecteur local. La branche Oui montre les appels au modèle et le suivi de leur consommation. La réception se concentre sur les alertes et les zones encore à examiner.</p>
         </details>
         <details class="lire-bpmn"><summary>Où vont les données de la facture 05 ?</summary>
           <p><strong>Dans le guide</strong>, les chiffres de la menuiserie servent d’exemple. Changer le QR ou le scénario ne lit aucune pièce de la boîte et ne consomme aucun crédit.</p>
-          <p><strong>Sur votre ordinateur</strong>, Python lit le texte et le QR dès l’import. Explorer les zones ne sollicite aucun modèle. La fiche reste dans l’onglet, même après actualisation, jusqu’au retrait de la pièce ou à la fermeture de l’onglet.</p>
+          <p><strong>Sur votre ordinateur</strong>, Python lit le texte et le QR dès l’import. Explorer les zones ne sollicite aucun modèle. Le navigateur restaure les PDF et les fiches enregistrées après actualisation du même onglet. Fermer l’onglet coupe le lien avec la séance. Pour supprimer les pièces du navigateur, choisissez « Vider la liste » avant de fermer.</p>
           <p><strong>Chez OpenAI</strong>, lors du traitement automatique, Decisions reçoit le texte pour le tri. Responses reçoit ensuite le PDF complet des pièces classées, courriers et bulletins de paiement compris. Replier les coordonnées dans la fiche les cache à l’écran, sans modifier le document envoyé.</p>
+          <p><strong>Dans le journal de consommation</strong>, le serveur enregistre les jetons transmis, la durée et le coût lorsque le tarif est disponible. Il identifie la pièce par son empreinte numérique.</p>
         </details>
       </section>
     </div>

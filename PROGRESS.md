@@ -1,5 +1,28 @@
 # Traitement des documents
 
+## 19 décembre 2026 · Intégration de la présentation et du lecteur
+
+La PR #32 a intégré le lecteur de la PR #23 sur la branche principale. La présentation, la fiche technique C et le plein écran complètent cette version. Les deux serveurs partagent la préparation des pages et des contrôles, tout en conservant le suivi des appels au modèle et le traitement de deux pièces en parallèle.
+
+« Explorer le PDF » prépare les zones manquantes des anciennes séances au premier clic, sans clé. Une nouvelle alerte locale apparaît dans la fiche et le filtre « À vérifier », même si l’ancienne fiche indiquait « OK ». Les deux serveurs autorisent 200 aperçus par minute, gardent la limite de 30 traitements par minute et le navigateur réessaie en cas de saturation.
+
+Les tests ont couvert les huit PDF fictifs, la reprise après refus temporaire, une ancienne fiche, deux traitements simultanés simulés, le survol du 05 et la restauration de 200 petits PDF de test. Les 11 tests JavaScript et 181 tests Python passent sous Windows. Deux tests de droits Unix sont ignorés. Aucun appel au modèle réel pendant ces vérifications.
+
+## 19 décembre 2026 · Présentation de la réception
+
+Le bouton « Présentation · 2 min » dans « Le parcours » et le lien `/#presentation` ouvrent cinq vues sans clé. La facture 05 illustre le trajet du PDF entre le navigateur, le serveur local et le modèle. Les schémas séparent le texte de tri, le PDF envoyé pour extraction et le montant du QR décodé localement. Le support à projeter hors connexion est dans `docs/Les-Melezes-du-PDF-au-controle.pdf`.
+
+Le contrôle dans Chrome couvre les flèches, la télécommande, les notes, le plein écran, le retour au guide et l’impression des cinq pages. La présentation ne lit aucun document de la séance. Les quatre tests de la présentation passent.
+
+## 19 décembre 2026 · Présentation et reprise de la séance
+
+La première intégration sur le port 8002 réunissait le lecteur et les changements de la branche principale jusqu’à la fusion de la PR #29. La boîte affiche la consommation. Le navigateur enregistre les pièces et les fiches dans IndexedDB, avec un identifiant de séance dans sessionStorage. Une clé collée reste en mémoire et doit être saisie à nouveau après actualisation. Une ancienne page chargée avant cette évolution ne peut pas enregistrer rétroactivement ses pièces.
+
+- Le lien `/#technique-c` ouvre la fiche d’architecture et le schéma détaillé. Le format simplifié passe en vertical lorsque des choix sont imbriqués. La fiche précise le rôle du navigateur, de FastAPI, des bibliothèques PDF et QR, du modèle, des contrôles et du stockage.
+- Le plein écran du navigateur est accessible depuis la boîte, le guide et le lecteur, sans installation. La fiche 05 reste sélectionnée au changement d’affichage dans le lecteur.
+- Chrome a restauré les huit aperçus après actualisation sans relancer la lecture. La fiche 05 traitée avec une réponse simulée conserve les montants et les informations de consommation. La fin tardive d’une lecture ne réenregistre plus une pièce retirée.
+- Contrôles visuels de 320 à 1 366 px, dont la vue du projecteur à 1 366 × 768. Les six tests du guide et 179 tests Python passent. Deux contrôles de droits Unix sont ignorés sous Windows. Les tests de rejet des en-têtes de page évitent d’envoyer un PDF que le serveur refuserait avant de le lire.
+
 ## 19 décembre 2026 · Lecteur de documents (#11)
 
 La réception doit pouvoir retrouver sur le document les passages analysés, les contrôles et les éléments restant à examiner. Le travail part de la version 322d98e.
@@ -19,6 +42,13 @@ Le lecteur affiche le rendu original et les zones de texte ou de QR. La lecture 
 - Les 126 tests Python passent sous Linux avec le lot. Sous Windows, 125 passent et le contrôle des droits Unix du coffre échoue comme avant cette branche. Le correctif est suivi dans la PR #24. Les trois tests du guide passent.
 - Les parcours navigateur couvrent le survol, le clavier, les filtres, le retour à la bonne pièce, le zoom, plusieurs pages, un scan et une extraction interrompue. Affichage contrôlé de 320 à 1 365 px. Les réponses du modèle sont simulées.
 - La PR #25 modifie également l’appel au traitement dans `app.py`. Conserver à l’intégration la mesure de consommation et les paramètres du lecteur. Aucune fusion effectuée.
+
+### Fusion locale pour la présentation
+
+- Le lecteur de la PR #23 est réuni avec le dernier `main` récupéré, qui comprend la mesure de consommation, le correctif Windows et FastAPI. Les deux serveurs réutilisent le même traitement et les mêmes règles de réponse pour l’aperçu, le rendu des pages et l’extraction mesurée.
+- Le BPMN du guide suit le PDF de l’import à la fiche. Le parcours local montre les zones et leur couverture. La décision « Enrichir avec le modèle ? » ouvre le tri et l’extraction, puis la mesure des appels.
+- Sous Windows, 179 tests Python réussis sur les deux serveurs. Deux contrôles de droits Unix sont ignorés. Les quatre tests du guide et la recette du lecteur et du BPMN sur FastAPI passent. Les tests du modèle utilisent des réponses simulées.
+- La version de présentation tourne via `serveur.py --port 8002` dans la branche locale d’intégration.
 
 ## 18 décembre 2026
 

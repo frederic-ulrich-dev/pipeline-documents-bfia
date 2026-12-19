@@ -16,6 +16,9 @@ body:has(#lecteur[open]) { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 #lecteur[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+:fullscreen #lecteur { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+#lecteur .plein-ecran span { display: none; }
+#lecteur .plein-ecran { flex: none; }
 #lecteur::backdrop { background: #092c28b8; }
 #lecteur :is(button,a) { gap: 6px; padding: 7px 10px; min-height: 36px; font-size: 13px; }
 #lecteur p { margin: 0; font-size: 14px; line-height: 1.55; }
@@ -69,7 +72,7 @@ body:has(#lecteur[open]) { overflow: hidden; }
   content: ""; position: absolute; top: 50%; left: -12px;
   width: 6px; height: 6px; border-radius: 100%; background: var(--signe); transform: translateY(-50%);
 }
-#lecteur #geste { font-size: 12px; text-align: center; padding: 6px; }
+#lecteur #geste-lecture { font-size: 12px; text-align: center; padding: 6px; }
 #panneau { border-left: 1px solid var(--bord); min-height: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .resume-lecture { border-bottom: 1px solid var(--bord); padding: 18px var(--marge); }
 #panneau h2 { font-size: 25px; margin: 0; }
@@ -121,11 +124,11 @@ body:has(#lecteur[open]) { overflow: hidden; }
 @media (max-width: 740px) {
   .bande-lecture { padding: 6px; gap: 5px; }
   .bande-lecture :is(button,a) span { display: none; }
-  #document-lu { flex: 1; font-size: 14px; }
+  #document-lu { flex: 1; min-width: 0; font-size: 14px; }
   .plan-lecture { grid-template-columns: minmax(0, 1fr); grid-template-rows: 48% 52%; }
   #barre-page { padding: 1px 6px; }
   #papier { padding: 12px; }
-  #geste { display: none; }
+  #geste-lecture { display: none; }
   #panneau { border-left: 0; border-top: 1px solid var(--bord); }
   .resume-lecture { padding: 7px 12px 10px; }
   #segments, #panneau h2 { display: none; }

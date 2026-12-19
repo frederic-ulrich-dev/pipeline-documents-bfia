@@ -59,6 +59,16 @@ svg { width: 19px; height: 19px; stroke: currentColor; stroke-width: 1.7; stroke
 .bande, .titre, .outils, .fiche-tete { justify-content: space-between; }
 header { background: #fff; border-bottom: 1px solid var(--bord); }
 .bande { min-height: 88px; }
+.plein-ecran { white-space: nowrap; }
+@media (max-width: 1000px) {
+  .plein-ecran span { display: none; }
+  .plein-ecran { padding: 0; width: 44px; flex: none; }
+}
+@media (max-width: 520px) {
+  header #reglages svg { display: block; }
+  header #reglages span { display: none; }
+  header #reglages { width: 44px; padding: 0; }
+}
 .identite { font: 26px/1 var(--serif); letter-spacing: -.035em; gap: 13px; }
 .identite small { font: 600 10px/1.35 "Segoe UI", Arial, sans-serif; text-transform: uppercase; letter-spacing: .16em; margin-top: 5px; }
 .titre { padding: clamp(28px, 4vw, 54px) 0 28px; gap: 20px; flex-wrap: wrap; }

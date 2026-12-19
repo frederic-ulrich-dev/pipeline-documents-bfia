@@ -16,17 +16,23 @@ python -m venv .venv
 À chaque séance, démarrez le serveur local.
 
 ```powershell
-.\.venv\Scripts\python.exe app.py
+.\.venv\Scripts\python.exe serveur.py
 ```
 
 Ouvrez [la boîte de réception](http://localhost:8000). Si le port est déjà occupé, ajoutez `--port 8001` à la commande et ouvrez l’adresse indiquée. Pour arrêter le serveur, utilisez Ctrl+C dans le terminal. Sur macOS et Linux, utilisez `python3` pour créer l’environnement et `.venv/bin/python` pour les commandes suivantes.
 
-1. Importez les PDF ou le ZIP du cours. Limites de la démo locale, 20 documents par lot, 10 pages par PDF, 8 Mo par fichier importé et 24 Mo de PDF par séance.
+1. Importez les PDF ou le ZIP du cours. Limites de la démo locale, 200 documents par lot, 10 pages par PDF, 8 Mo par fichier importé et 24 Mo de PDF par séance.
 2. L’import lance la lecture locale, sans clé. Choisissez le 05, puis **Explorer le PDF**. Survolez le total, puis rejoignez le QR depuis le panneau. **Ouvrir le PDF** conserve l’accès au fichier d’origine dans un autre onglet.
 3. Choisissez **Traiter ce PDF** pour enrichir une pièce avec le modèle. Vous pouvez saisir votre clé personnelle dans l’application. Le tri transmet le texte à OpenAI. L’extraction transmet le PDF complet des pièces classées, y compris les courriers. Ces appels peuvent être facturés.
 4. Lancez les pièces restantes et sélectionnez **À vérifier**. Comparez le QR et le TTC du 05. Si le document est à trier à la main, choisissez son type et validez. La lecture reprend sans second appel de tri.
 
-La liste et les fiches restent dans l’onglet. **Retirer** demande confirmation et laisse le fichier d’origine sur le disque. Actualiser la page efface la séance et la clé. Le bouton **Clé en mémoire** permet aussi de l’oublier. Ce serveur est destiné à une démonstration locale avec les PDF fictifs de l’exercice.
+Le navigateur restaure les pièces et les fiches enregistrées après actualisation du même onglet. La clé collée est oubliée. **Retirer** demande confirmation et laisse le fichier d’origine sur le disque. Le traitement du lot envoie une requête par PDF, jusqu’à deux en parallèle. Le champ **Pièces à traiter** permet de limiter le nombre de documents envoyés.
+
+### Présenter l’exercice
+
+Dans **Le parcours**, choisissez **Présentation · 2 min** ou ouvrez [le diaporama](http://localhost:8000/#presentation). Les flèches changent de vue. **Notes** affiche le texte à dire sur l’écran partagé. La présentation utilise les chiffres de l’exercice, sans ouvrir vos PDF ni appeler le modèle. [Cinq pages à projeter hors connexion](docs/Les-Melezes-du-PDF-au-controle.pdf).
+
+Pour montrer le survol, revenez à la boîte, choisissez la facture 05 et cliquez sur **Explorer le PDF**. Le bouton **Ouvrir le PDF** affiche l’original seul. Sur les anciennes fiches, le premier clic sur **Explorer le PDF** prépare les zones localement. Après une mise à jour du code, relancez le serveur et actualisez le même onglet.
 
 Le montant du QR reste visible pour le contrôle. Dépliez **IBAN et référence du QR** ou **Texte du PDF** pour consulter le détail. Replier ces sections retire le contenu de la page affichée. Le PDF original contient toujours les informations de paiement, y compris quand le programme l’envoie à OpenAI.
 

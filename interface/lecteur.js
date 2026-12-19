@@ -82,7 +82,7 @@ function fixer(valeur) {
   epingle = valeur
   id("fixer").setAttribute("aria-pressed", String(epingle))
   id("fixer").querySelector("span").textContent = epingle ? "Libérer" : "Épingler"
-  id("geste").textContent = epingle ? "Zone épinglée. Cliquez sur une autre zone ou appuyez sur Échap."
+  id("geste-lecture").textContent = epingle ? "Zone épinglée. Cliquez sur une autre zone ou appuyez sur Échap."
     : "Survolez une zone pour la lire. Cliquez pour l’épingler."
   marquer()
 }

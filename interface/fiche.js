@@ -2,6 +2,11 @@ const libelles = { facture: "Facture", offre: "Offre", autre: "Autre", incertain
 
 export const lectureDe = doc => doc.fiche?.lecture ?? doc.apercu?.lecture
 
+export function aRevoir(doc) {
+  return Boolean(doc.erreur || doc.echecLocal || doc.fiche?.statut === "à vérifier" ||
+    (!doc.fiche?.lecture && doc.apercu?.lecture?.alertes.length))
+}
+
 export function taux(c) {
   return c.pourcentage == null ? "Indéterminée" : c.pourcentage + " %"
 }
@@ -42,8 +47,7 @@ function etiquette(doc) {
   if (doc.enCours) return creer("span", "En cours", "statut cours")
   if (doc.erreur) return creer("span", "Erreur", "statut echec")
   if (doc.lecture) return creer("span", "Lecture", "statut cours")
-  if (!doc.fiche && (doc.echecLocal || lectureDe(doc)?.alertes.length))
-    return creer("span", "À vérifier", "statut alerte")
+  if (aRevoir(doc)) return creer("span", "À vérifier", "statut alerte")
   if (!doc.fiche) return doc.apercu ? creer("span", "Lu en local", "statut cours")
     : creer("span", "En attente", "statut attente")
   if (doc.fiche.statut === "ok") return creer("span", "OK", "statut ok")
@@ -192,21 +196,22 @@ export function afficherFiche(zone, doc, actions, occupe) {
   tete.append(etiquette(doc), lien)
   zone.append(tete, creer("h2", doc.fichier.name))
   const lecture = lectureDe(doc)
+  const bouton = action(doc.lecture ? "Lecture en cours…" : "Explorer le PDF", actions.consulter, "primaire")
+  bouton.id = "ouvrir-lecteur"
+  bouton.prepend(icone("lecture"))
+  bouton.disabled = occupe || doc.lecture
+  bouton.setAttribute("aria-haspopup", "dialog")
+  zone.append(bouton)
   if (lecture) {
     const c = lecture.couverture
-    const bouton = action("Explorer le PDF", actions.consulter, "primaire")
-    bouton.id = "ouvrir-lecteur"
-    bouton.prepend(icone("lecture"))
-    bouton.disabled = occupe
-    bouton.setAttribute("aria-haspopup", "dialog")
-    zone.append(bouton, creer("p", "Couverture " + taux(c) + " · " + c.analysees + "/" + c.total +
+    zone.append(creer("p", "Couverture " + taux(c) + " · " + c.analysees + "/" + c.total +
       " zones analysées", "bilan-local"))
     if (lecture.destinataire) {
       const d = lecture.destinataire
       zone.append(creer("p", d.titre + (d.etat === "controle" ? "" : " · " + d.detail),
         d.etat === "controle" ? "adresse-lue" : "motif"))
     }
-    if (!doc.fiche && lecture.alertes.length) {
+    if (!doc.fiche?.lecture && lecture.alertes.length) {
       for (const alerte of lecture.alertes) {
         if (!alerte.startsWith("Destinataire")) zone.append(creer("p", alerte, "motif"))
       }
@@ -224,8 +229,8 @@ export function afficherFiche(zone, doc, actions, occupe) {
     zone.append(creer("p", "Traitement de cette pièce en cours…", "note"))
   } else if (doc.fiche?.type === "incertain") {
     afficherManuel(zone, actions.confirmer, occupe)
-  } else if (!doc.fiche && !doc.erreur && !lecture) {
-    zone.append(creer("p", "Lecture des zones du document sur le serveur local.", "note"))
+  } else if (!lecture && !doc.lecture && !doc.echecLocal) {
+    zone.append(creer("p", "Le lecteur préparera les zones de survol à l’ouverture, sans clé.", "note"))
   }
   const commandes = creer("div", undefined, "commandes")
   if (doc.apercu) {

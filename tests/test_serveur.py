@@ -7,11 +7,13 @@ import secrets
 import tempfile
 import threading
 import unittest
+from collections import deque
 from http.client import HTTPConnection
 from unittest.mock import patch
 from zipfile import ZipFile
 
 from app import creer_serveur
+from lot import MAX_DOCUMENTS
 from modele import ErreurModele, Modele
 from test_lecture import pdf_vide
 
@@ -58,7 +60,8 @@ class ServeurTest(unittest.TestCase):
         statut, page = self.requete("/", methode="GET")
         self.assertEqual(statut, 200)
         self.assertIn("Les Mélèzes", page.decode())
-        for chemin in ("/style.css", "/session.js", "/fiche.js", "/alpes.svg", "/sapin.svg"):
+        for chemin in ("/style.css", "/session.js", "/ecran.js", "/fiche.js", "/alpes.svg", "/sapin.svg",
+                       "/presentation.css", "/presentation.js", "/lecteur.css", "/lecteur.js"):
             self.assertEqual(self.requete(chemin, methode="GET")[0], 200, chemin)
         for route in ("/README.md", "/app.py", "/../tests", "/.git/HEAD", "/%2e%2e/app.py"):
             self.assertEqual(self.requete(route, methode="GET")[0], 404)
@@ -71,12 +74,12 @@ class ServeurTest(unittest.TestCase):
         self.assertIsNone(lecteur["couverture"]["pourcentage"])
         self.assertIn("scan", lecteur["pages"][0]["avertissement"])
         for numero in ("0", "-1", "3.5", "11", "x", ""):
-            self.assertEqual(self.requete("/api/page", entetes={"X-Page": numero})[0], 400)
+            self.assertEqual(self.requete("/api/page", b"", {"X-Page": numero})[0], 400)
         self.assertEqual(self.requete("/api/page", entetes={"X-Page": "2"})[0], 422)
         statut, contenu = self.requete("/api/page", pdf_vide(2), {"X-Page": "2"})
         self.assertEqual(statut, 200)
         self.assertTrue(contenu.startswith(b"\x89PNG"))
-        self.assertEqual(self.requete("/api/page", entetes={"Origin": "null", "X-Page": "1"})[0], 403)
+        self.assertEqual(self.requete("/api/page", b"", {"Origin": "null", "X-Page": "1"})[0], 403)
         modele.assert_not_called()
 
     @patch("app.Modele")
@@ -121,6 +124,8 @@ class ServeurTest(unittest.TestCase):
         with patch("app.Modele") as modele:
             statut, page = self.requete("/", methode="GET")
             self.assertEqual(statut, 200)
+            identifiants = re.findall(r'\sid="([^"]+)"', page.decode())
+            self.assertEqual([nom for nom in set(identifiants) if identifiants.count(nom) > 1], [])
             for repere in ("Débutant", "Moyen", "Expert", "Manuel", "Logiciel sans IA", "Logiciel + IA",
                            "Technique", "Simplifié", "Détaillé", "Texte", "BPMN"):
                 self.assertIn(repere, page.decode(), repere)
@@ -157,14 +162,21 @@ class ServeurTest(unittest.TestCase):
         for noms in (["../autre.pdf"], ["autre.txt"], [f"{i}.pdf" for i in range(201)]):
             self.assertEqual(importer(noms)[0], 422)
 
+    def test_apercus_du_lot_sans_modifier_la_limite_des_traitements(self):
+        for route, limite in (("/api/apercu", MAX_DOCUMENTS), ("/api/traiter", 30), ("/api/page", 60)):
+            with self.subTest(route=route), patch.dict(self.serveur.requetes, {route: deque()}):
+                for numero in range(limite):
+                    self.assertTrue(self.serveur.autoriser(route), numero + 1)
+                self.assertFalse(self.serveur.autoriser(route))
+
     def test_origine_et_validation(self):
         for entetes in ({"Origin": "https://autre.invalid"}, {"Host": "invalide.example"},
                         {"Origin": "null"}, {"Origin": ""}):
-            self.assertEqual(self.requete(entetes=entetes)[0], 403)
-        self.assertEqual(self.requete(entetes={"Content-Type": "text/plain"})[0], 415)
+            self.assertEqual(self.requete(corps=b"", entetes=entetes)[0], 403)
+        self.assertEqual(self.requete(corps=b"", entetes={"Content-Type": "text/plain"})[0], 415)
         self.assertEqual(self.requete(corps=b"---")[0], 422)
-        self.assertEqual(self.requete(entetes={"Content-Length": "99999999"})[0], 413)
-        self.assertEqual(self.requete("/api/traiter")[0], 401)
+        self.assertEqual(self.requete(corps=b"", entetes={"Content-Length": "99999999"})[0], 413)
+        self.assertEqual(self.requete("/api/traiter", corps=b"", entetes={"Content-Length": "1"})[0], 401)
 
     @patch("app.Modele")
     def test_apercu_local_sans_modele_et_traitement_manuel(self, modele):
