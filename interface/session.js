@@ -100,6 +100,13 @@ function enAttente() {
   return pieces.filter(doc => !doc.fiche)
 }
 
+// Nombre de pièces à envoyer au prochain lancement (vide = toutes les pièces en attente).
+function aTraiter() {
+  const attente = enAttente()
+  const choix = parseInt(id("nombre").value, 10)
+  return choix > 0 ? attente.slice(0, choix) : attente
+}
+
 function choisir(doc) {
   selection = doc
   afficher()
@@ -111,7 +118,9 @@ function afficher() {
   const alertes = pieces.filter(aRevoir)
   const visibles = filtre ? alertes : pieces
   if (!visibles.includes(selection)) selection = visibles[0]
-  const restant = enAttente().length
+  const restant = aTraiter().length
+  id("nombre").max = String(Math.max(enAttente().length, 1))
+  id("nombre").disabled = occupe
   id("accueil").hidden = pieces.length > 0
   id("actions").hidden = id("bureau").hidden = !pieces.length
   id("tous").textContent = "Tous · " + pieces.length
@@ -377,7 +386,8 @@ entree.onchange = () => {
   importer(fichiers)
 }
 id("reglages").onclick = () => regler()
-id("lancer").onclick = () => demander(enAttente())
+id("lancer").onclick = () => demander(aTraiter())
+id("nombre").oninput = () => afficher()
 id("tous").onclick = () => { filtre = false; afficher() }
 id("filtre").onclick = () => { filtre = true; afficher() }
 id("vider").onclick = () => id("confirmation").showModal()
