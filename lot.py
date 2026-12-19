@@ -7,7 +7,7 @@ from zlib import error as ErreurZip
 from lecture import MAX_OCTETS, PdfInvalide
 
 
-MAX_DOCUMENTS = 20
+MAX_DOCUMENTS = 200
 MAX_LOT = 24 * 1024 * 1024
 
 
@@ -25,7 +25,7 @@ def ouvrir_lot(contenu):
                     raise PdfInvalide("Ce ZIP contient un PDF protégé ou non pris en charge.")
                 taille += entree.file_size
                 if len(fichiers) >= MAX_DOCUMENTS or taille > MAX_LOT or entree.file_size > MAX_OCTETS:
-                    raise PdfInvalide("Limite de 20 PDF, 8 Mo par fichier et 24 Mo par lot.")
+                    raise PdfInvalide("Limite de 200 PDF, 8 Mo par fichier et 24 Mo par lot.")
                 with archive.open(entree) as source:
                     donnees = source.read(MAX_OCTETS + 1)
                 if len(donnees) != entree.file_size or not donnees.startswith(b"%PDF-"):

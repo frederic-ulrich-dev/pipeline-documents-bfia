@@ -99,7 +99,7 @@ class ServeurTest(unittest.TestCase):
         lot = json.loads(donnees)["fichiers"]
         self.assertEqual([item["nom"] for item in lot], ["01.pdf"])
         self.assertEqual(base64.b64decode(lot[0]["contenu"]), self.pdf)
-        for noms in (["../autre.pdf"], ["autre.txt"], [f"{i}.pdf" for i in range(21)]):
+        for noms in (["../autre.pdf"], ["autre.txt"], [f"{i}.pdf" for i in range(201)]):
             self.assertEqual(importer(noms)[0], 422)
 
     def test_origine_et_validation(self):
