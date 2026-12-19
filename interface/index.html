@@ -12,6 +12,8 @@
   <script type="module" src="/guide.js"></script>
   <link rel="stylesheet" href="/evaluation.css">
   <script type="module" src="/evaluation.js"></script>
+  <link rel="stylesheet" href="/consommation.css">
+  <script type="module" src="/consommation.js"></script>
 </head>
 <body>
   <svg class="symboles" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -54,6 +56,16 @@
     </div>
     <input id="fichiers" type="file" multiple accept=".pdf,.zip" hidden>
     <p id="message" role="status" aria-live="polite"></p>
+    <section id="conso" class="conso" aria-labelledby="titre-conso">
+      <div class="conso-tete">
+        <h2 id="titre-conso">Consommation du modèle</h2>
+        <div>
+          <button type="button" class="discret" id="conso-actualiser">Actualiser</button>
+          <button type="button" id="conso-detail" aria-haspopup="dialog" hidden>Détail par modèle</button>
+        </div>
+      </div>
+      <div id="conso-chiffres" class="conso-chiffres" aria-live="polite"></div>
+    </section>
     <div id="accueil">
       <section class="paysage" aria-labelledby="depot">
         <div>
@@ -86,7 +98,7 @@
       </div>
       <aside id="fiche" aria-label="Fiche du document"></aside>
     </section>
-    <footer><svg><use href="#verrou"/></svg><span>Le lecteur fonctionne sur le serveur local, sans clé. Le traitement avec OpenAI envoie le texte pour le tri, puis le PDF de chaque pièce classée, courriers compris. Ces appels peuvent être facturés.</span></footer>
+    <footer><svg><use href="#verrou"/></svg><span>Le lecteur fonctionne en local, sans clé. Après actualisation du même onglet, le navigateur retrouve les pièces et les fiches enregistrées, mais oublie la clé collée. Le traitement avec OpenAI envoie le texte pour le tri, puis le PDF de chaque pièce classée, courriers compris. Ces appels peuvent être facturés.</span></footer>
   </main>
   <dialog id="lecteur" aria-label="Lecture interactive du PDF">
     <div class="bande-lecture">
@@ -139,6 +151,18 @@
         </div>
       </aside>
     </div>
+  </dialog>
+  <dialog id="fenetre-conso" class="large-fenetre" aria-labelledby="titre-detail-conso">
+    <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
+    <h2 id="titre-detail-conso">Consommation par modèle et par étape</h2>
+    <p>Jetons et coût de chaque appel au modèle, selon le tarif enregistré pour le jour de l’appel. Les jetons « écrits » sont mis en cache et facturés plus cher que l’entrée normale.</p>
+    <div class="defile">
+      <table class="tableau-conso">
+        <thead><tr><th>Modèle</th><th>Étape</th><th>Appels</th><th>Entrée</th><th>Lus en cache</th><th>Écrits en cache</th><th>Sortie</th><th>Coût</th></tr></thead>
+        <tbody id="conso-lignes"></tbody>
+      </table>
+    </div>
+    <p id="conso-total"></p>
   </dialog>
   <dialog id="acces" aria-labelledby="titre-cle">
     <form id="configuration" autocomplete="off">
@@ -285,7 +309,7 @@
         </details>
         <details class="lire-bpmn"><summary>Où vont les données de la facture 05 ?</summary>
           <p><strong>Dans le guide</strong>, les chiffres de la menuiserie servent d’exemple. Changer le QR ou le scénario ne lit aucune pièce de la boîte et ne consomme aucun crédit.</p>
-          <p><strong>Sur votre ordinateur</strong>, Python lit le texte et le QR dès l’import. Explorer les zones ne sollicite aucun modèle. La fiche reste dans l’onglet jusqu’au retrait de la pièce, au rechargement ou à la fermeture de la page.</p>
+          <p><strong>Sur votre ordinateur</strong>, Python lit le texte et le QR dès l’import. Explorer les zones ne sollicite aucun modèle. Le navigateur restaure les PDF et les fiches enregistrées après actualisation du même onglet. Fermer l’onglet coupe le lien avec la séance. Pour supprimer les pièces du navigateur, choisissez « Vider la liste » avant de fermer.</p>
           <p><strong>Chez OpenAI</strong>, lors du traitement automatique, Decisions reçoit le texte pour le tri. Responses reçoit ensuite le PDF complet des pièces classées, courriers et bulletins de paiement compris. Replier les coordonnées dans la fiche les cache à l’écran, sans modifier le document envoyé.</p>
           <p><strong>Dans le journal de consommation</strong>, le serveur enregistre les jetons transmis, la durée et le coût lorsque le tarif est disponible. Il identifie la pièce par son empreinte numérique.</p>
         </details>

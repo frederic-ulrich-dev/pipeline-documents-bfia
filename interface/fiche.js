@@ -214,6 +214,12 @@ export function afficherFiche(zone, doc, actions, occupe) {
   }
   if (doc.erreur) zone.append(creer("p", doc.erreur, "motif"))
   if (doc.fiche) afficherResultat(zone, doc.fiche)
+  const conso = doc.fiche?.consommation
+  if (conso?.appels) {
+    const total = (conso.jetons_entree || 0) + (conso.jetons_sortie || 0)
+    zone.append(creer("p", "Consommation · " + conso.appels + " appel(s) · " + total.toLocaleString("fr-CH")
+      + " jetons · " + (conso.cout ? Number(conso.cout).toFixed(6) + " " + conso.devise : "coût non tarifé"), "note conso-fiche"))
+  }
   if (doc.enCours) {
     zone.append(creer("p", "Traitement de cette pièce en cours…", "note"))
   } else if (doc.fiche?.type === "incertain") {

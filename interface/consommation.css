@@ -1,0 +1,18 @@
+/* Consommation du modèle sur le tableau de bord (interface/consommation.js). */
+.conso { background: var(--blanc); border: 1px solid var(--bord); border-radius: 15px; padding: 18px 22px; margin: 0 0 22px; }
+.conso-tete { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.conso-tete h2 { font-size: 22px; }
+.conso-tete div { display: flex; gap: 8px; }
+.conso-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.conso-chiffres > p { grid-column: 1 / -1; font-size: 15px; }
+.chiffre { background: var(--pale); border-radius: 11px; padding: 10px 14px; min-width: 0; }
+.chiffre strong { display: block; font-size: 19px; font-variant-numeric: tabular-nums; color: var(--sapin); overflow-wrap: anywhere; }
+.chiffre small { font-size: 12.5px; }
+.alerte-conso { color: var(--ambre); }
+.conso-fiche { font-variant-numeric: tabular-nums; }
+dialog.large-fenetre { width: min(94vw, 900px); }
+.defile { overflow-x: auto; }
+.tableau-conso { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tableau-conso th, .tableau-conso td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--bord); white-space: nowrap; }
+.tableau-conso th:nth-child(-n+2), .tableau-conso td:nth-child(-n+2) { text-align: left; }
+.tableau-conso th { font-weight: 600; color: var(--secondaire); }
