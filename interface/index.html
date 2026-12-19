@@ -39,9 +39,9 @@
   </svg>
   <header>
     <div class="large bande">
-      <div class="identite"><img src="/sapin.svg" alt="" width="46" height="46">
+      <a class="identite" id="logo" href="/" aria-label="Accueil · Les Mélèzes"><img src="/sapin.svg" alt="" width="46" height="46">
         <div>Les Mélèzes<small>Hôtel · Champéry</small></div>
-      </div>
+      </a>
       <nav aria-label="Outils">
         <button type="button" class="discret plein-ecran" hidden></button>
         <button class="discret" id="guide" aria-haspopup="dialog" aria-label="Le parcours"><svg><use href="#livre"/></svg><span>Le parcours</span></button>
@@ -79,6 +79,7 @@
           <h2 id="depot">Déposez vos documents ici</h2>
           <p>Glissez vos PDF ou l’archive ZIP de l’exercice. <br>Vous pourrez les consulter avant de lancer le tri.</p>
           <button id="choisir" class="primaire"><svg><use href="#import"/></svg>Choisir des fichiers</button>
+          <button id="retour-boite" type="button" hidden>Retour à la boîte</button>
           <small>200 PDF au maximum · 8 Mo par fichier</small>
         </div>
       </section>
