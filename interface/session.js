@@ -44,12 +44,18 @@ async function magasin(mode, action) {
   }
 }
 
-function memoriser(doc) {
+// Les octets bruts, pas l'objet File : Safari refuse parfois d'enregistrer un File dans IndexedDB.
+async function memoriser(doc) {
   doc.cle ??= seanceId + ":" + hasard()
   doc.rang ??= Date.now() + Math.random()
-  const { cle, rang, fichier, fiche, apercu, erreur } = doc
+  try {
+    doc.octets ??= await doc.fichier.arrayBuffer()
+  } catch {
+    return null
+  }
+  const { cle, rang, octets, fiche, apercu, erreur } = doc
   return magasin("readwrite", store => store.put({
-    cle, seance: seanceId, rang, maj: Date.now(), fichier, fiche, apercu, erreur,
+    cle, seance: seanceId, rang, maj: Date.now(), nom: doc.fichier.name, octets, fiche, apercu, erreur,
   }))
 }
 
@@ -66,11 +72,12 @@ async function restaurer() {
   const lignes = tout.valeur
   const perimees = lignes.filter(l => l.seance !== seanceId && Date.now() - l.maj > OUBLI)
   if (perimees.length) await magasin("readwrite", store => { for (const l of perimees) store.delete(l.cle) })
-  const miennes = lignes.filter(l => l.seance === seanceId && l.fichier).sort((a, b) => a.rang - b.rang)
+  const miennes = lignes.filter(l => l.seance === seanceId && (l.octets || l.fichier)).sort((a, b) => a.rang - b.rang)
   for (const l of miennes) {
+    const fichier = l.octets ? new File([l.octets], l.nom, { type: "application/pdf" }) : l.fichier
     pieces.push({
-      cle: l.cle, rang: l.rang, fichier: l.fichier, fiche: l.fiche, apercu: l.apercu, erreur: l.erreur,
-      lien: URL.createObjectURL(l.fichier.slice(0, l.fichier.size, "application/pdf")),
+      cle: l.cle, rang: l.rang, fichier, octets: l.octets, fiche: l.fiche, apercu: l.apercu, erreur: l.erreur,
+      lien: URL.createObjectURL(fichier.slice(0, fichier.size, "application/pdf")),
     })
   }
   if (miennes.length) {
@@ -250,8 +257,8 @@ async function ajouter(fichier) {
     if (contenu.every((octet, i) => octet === precedent[i]))
       throw new Error("Pièce déjà présente dans la liste.")
   }
-  if (pieces.length >= 20 || pieces.reduce((s, doc) => s + doc.fichier.size, fichier.size) > 24 * 1024 ** 2)
-    throw new Error("Limite de 20 PDF et 24 Mo par lot.")
+  if (pieces.length >= 200 || pieces.reduce((s, doc) => s + doc.fichier.size, fichier.size) > 24 * 1024 ** 2)
+    throw new Error("Limite de 200 PDF et 24 Mo par lot.")
   const doc = { fichier, lien: URL.createObjectURL(fichier.slice(0, fichier.size, "application/pdf")) }
   pieces.push(doc)
   await memoriser(doc)
