@@ -126,7 +126,8 @@ export function afficherProcessus(zone, processus, format, ouvrir) {
       creer("p", "conclusion", "La réception retrouve les alertes dans la fiche et les compare au PDF avant de prendre une décision."))
     return
   }
-  const dessin = creer("div", "trajet " + format)
+  const branches = processus[format].some(etape => etape.branches)
+  const dessin = creer("div", "trajet " + (format === "simple" && branches ? "vertical" : format))
   const complet = format === "detail" && processus.reperes
   dessin.append(evenement(complet ? processus.depart : { nom: processus.debut }))
   for (const etape of processus[format]) {

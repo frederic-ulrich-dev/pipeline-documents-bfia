@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/guide.css">
   <link rel="stylesheet" href="/lecteur.css">
   <script type="module" src="/session.js"></script>
+  <script type="module" src="/ecran.js"></script>
   <script type="module" src="/guide.js"></script>
   <link rel="stylesheet" href="/evaluation.css">
   <script type="module" src="/evaluation.js"></script>
@@ -17,6 +18,8 @@
 </head>
 <body>
   <svg class="symboles" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="agrandir" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+    <symbol id="retrecir" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6"/></symbol>
     <symbol id="lecture" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M14 4v16M6 9h4m-4 4h3"/></symbol>
     <symbol id="recul" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
     <symbol id="avance" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
@@ -40,6 +43,7 @@
         <div>Les Mélèzes<small>Hôtel · Champéry</small></div>
       </div>
       <nav aria-label="Outils">
+        <button type="button" class="discret plein-ecran" hidden></button>
         <button class="discret" id="guide" aria-haspopup="dialog" aria-label="Le parcours"><svg><use href="#livre"/></svg><span>Le parcours</span></button>
         <button id="reglages"><svg><use href="#saisie"/></svg><span>Clé OpenAI</span></button>
       </nav>
@@ -105,6 +109,7 @@
       <button id="fermer-lecteur" class="discret" aria-label="Retour à la boîte de réception" autofocus><svg><use href="#recul"/></svg><span>Réception</span></button>
       <select id="document-lu" aria-label="Document à consulter"></select>
       <span id="mode-lecture"></span>
+      <button type="button" class="discret plein-ecran" hidden></button>
       <a id="fichier-lu" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le PDF dans un nouvel onglet"><span>PDF original</span><svg><use href="#ouvrir"/></svg></a>
     </div>
     <div class="plan-lecture">
@@ -183,6 +188,8 @@
     <div class="guide-haut">
       <div class="large">
         <div class="nom-guide"><img src="/sapin.svg" width="36" height="36" alt="">Les Mélèzes</div>
+        <a href="#technique-c" class="acces-technique">Fiche technique C</a>
+        <button type="button" class="discret plein-ecran" hidden></button>
         <button class="quitter discret" autofocus>Retour à la boîte<svg aria-hidden="true"><use href="#fermer"/></svg></button>
       </div>
     </div>
@@ -295,6 +302,44 @@
             <button data-id="texte" aria-pressed="false">Texte</button>
           </div>
         </div>
+        <details id="fiche-technique" hidden open>
+          <summary>Fiche technique C · Architecture et technologies</summary>
+          <dl class="technologies">
+            <div>
+              <dt>01 · Interface web</dt>
+              <dd><strong>HTML, CSS et JavaScript</strong>Le navigateur affiche les fiches, trace le BPMN et relie chaque zone du PDF à son explication. Le survol réutilise les résultats.</dd>
+            </div>
+            <div>
+              <dt>02 · Serveur local</dt>
+              <dd><strong>Python 3.12, FastAPI et Uvicorn</strong>Uvicorn reçoit les requêtes HTTP. FastAPI les dirige vers le traitement Python. Le navigateur envoie un PDF à la fois.</dd>
+            </div>
+            <div>
+              <dt>03 · Lecture sans clé</dt>
+              <dd><strong>pypdfium2 et zxing-cpp</strong>La première bibliothèque lit le texte et dessine les pages. La seconde décode le QR suisse pour retrouver l’IBAN, le montant et la référence.</dd>
+            </div>
+            <div>
+              <dt>04 · Analyse sur demande</dt>
+              <dd><strong>OpenAI · gpt-6-luna</strong>Decisions classe le texte. Sous 80 % de confiance ou sans texte, la réception choisit le type. Responses reçoit ensuite le PDF classé et renvoie les champs au format JSON.</dd>
+            </div>
+            <div>
+              <dt>05 · Contrôles</dt>
+              <dd><strong>Python et Decimal</strong>Python vérifie le destinataire et compare les montants au centime. La couverture mesure les zones expliquées. Une erreur expliquée compte dans ce total.</dd>
+            </div>
+            <div>
+              <dt>06 · Stockage</dt>
+              <dd><strong>IndexedDB et SQLite</strong>Le navigateur conserve les PDF et les fiches de l’onglet. Sur le serveur, SQLite journalise les appels, les jetons, la durée et le coût si un tarif est défini.</dd>
+            </div>
+          </dl>
+          <p class="preuve-technique"><strong>Facture 05 · À vérifier</strong> 2 954.35 CHF imprimés − 2 932.65 CHF dans le QR = <strong>21.70 CHF d’écart.</strong> La réception demande confirmation au fournisseur.</p>
+          <details class="precision-technique">
+            <summary>Quels fichiers, quelles API et quelles données ?</summary>
+            <p><strong>Import.</strong> <code>session.js</code> envoie le ZIP à <code>/api/lot</code> puis chaque PDF à <code>/api/apercu</code>. Le serveur local rend une page à la demande via <code>/api/page</code>.</p>
+            <p><strong>Traitement.</strong> <code>POST /api/traiter</code> passe par <code>serveur.py</code>, <code>app.py</code> puis <code>pipeline.py</code>. Dans <code>modele.py</code>, le même modèle répond à deux demandes. <code>POST /v1/decisions</code> reçoit le texte et une question à choix fermé. Un type confirmé à la main évite cet appel. <code>POST /v1/responses</code> reçoit le PDF entier, bulletin compris, via <code>input_file</code>. Le schéma JSON impose la structure de la réponse. Python vérifie les valeurs.</p>
+            <p><strong>Contrôles.</strong> <code>controle.py</code> vérifie les montants et les lignes d’offre. <code>analyse.py</code> relie les résultats au document avec <code>destinataire.py</code> et <code>couverture.py</code>. <code>consommation.py</code> mesure les appels au modèle.</p>
+            <p><strong>Séance.</strong> <code>sessionStorage</code> relie l’onglet aux pièces enregistrées dans IndexedDB. Une actualisation oublie la clé collée. Le coffre facultatif <code>coffre.py</code> utilise Fernet de la bibliothèque <code>cryptography</code> pour chiffrer une clé sur le serveur.</p>
+            <p><strong>Déploiement.</strong> La démonstration tourne sur localhost. Le dépôt prévoit aussi un déploiement avec Docker Compose et Nginx.</p>
+          </details>
+        </details>
         <p id="contexte" aria-live="polite"></p>
         <div class="legende" id="legende">
           <span><i class="rectangle humaine"></i>Réception</span>

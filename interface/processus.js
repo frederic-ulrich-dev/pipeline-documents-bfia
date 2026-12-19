@@ -11,7 +11,7 @@ function choix(question, branches) {
 }
 
 const importation = tache("Importer les pièces", accueil, "PDF ou archive ZIP", "Pièces en attente",
-  "Déposer les pièces suffit pour lancer l’inventaire du lot. La liste et les fiches restent dans cet onglet pendant la séance.",
+  "Déposer les pièces lance leur inventaire. Le navigateur enregistre les PDF et les fiches dans IndexedDB. Il peut les retrouver après actualisation du même onglet, sans relancer le modèle.",
   "interface/session.js · importer()")
 const lancer = tache("Lancer le lot", accueil, "PDF importés et clé personnelle", "Traitement des pièces en attente",
   "Sélectionnez les fichiers, puis lancez le lot une seule fois. Le navigateur envoie ensuite les pièces à Python l’une après l’autre. Vous pouvez faire autre chose en laissant l’onglet ouvert.",
@@ -27,13 +27,13 @@ const manuel = tache("Confirmer le type", accueil, "Fiche « À trier à la main
   "interface/fiche.js · afficherManuel() → pipeline.py · traiter()")
 const qr = tache("Décoder le QR", local, "Pages du PDF", "IBAN, montant, devise et référence",
   "pypdfium2 rend la page et zxing-cpp lit le QR à chaque inventaire, à l’import puis au traitement. Sur le 04, le QR est lisible et le montant manque.",
-  "lecture.py · lire_qr() → decoder_page() → paiement()")
+  "reperage.py · reperer_codes() → lecture.py · codes_qr()")
 const trier = tache("Trier si nécessaire", "Decisions", "Texte extrait sur l’ordinateur", "Type et score de confiance",
   "Python transmet le texte à GPT-6 Luna lorsque la pièce contient du texte et que son type reste à déterminer. Si le texte est absent ou le type incertain, la réception peut choisir le type dans la fiche.",
   "modele.py · trier() → POST /v1/decisions · choice")
 const extraire = tache("Extraire et expliquer", "Responses", "Pièce classée", "Données et extraits par page",
   "Responses reçoit le PDF complet de chaque pièce classée. Python rattache les explications aux passages retrouvés dans la bonne page.",
-  "pipeline.py · traiter()")
+  "pipeline.py · traiter() → modele.py · extraire() → POST /v1/responses")
 const srcExtraction = "modele.py · extraire() → POST /v1/responses · input_file"
 const facture = tache("Lire la facture", "Responses", "PDF original et schéma de facture", "Fournisseur, date, numéro, HT, TVA et TTC",
   "GPT-6 Luna reçoit le PDF avec la consigne de relever le TTC imprimé sans recalculer ni utiliser le bulletin de paiement. Le résultat du décodeur QR reste séparé.",
@@ -51,7 +51,7 @@ const demanderApercu = tache("Explorer le PDF", accueil, "Page du PDF et zones r
   "Le serveur rend la page à la demande. Le navigateur affiche les résultats déjà préparés au survol. Cliquez pour garder un détail visible. Filtrez « Non analysée » ou « À confirmer » pour repérer les passages à reprendre.",
   "interface/lecteur.js · ouvrirPage() → POST /api/page")
 const apercu = tache("Inventorier les pages", "Logiciel", "PDF importé", "Texte, emplacements et QR éventuel",
-  "Python repère les zones par page dès l’import. La lecture locale fonctionne sans clé et prépare les contrôles visibles dans la fiche.",
+  "Dès l’import, pypdfium2 extrait le texte et dessine les pages. zxing-cpp lit les QR. Python associe les zones à leur position et prépare les contrôles de la fiche, sans clé.",
   "POST /api/apercu → reperage.py · inventorier()")
 const verifierLocal = tache("Contrôler à partir du PDF", local, "Zones repérées et QR", "Destinataire, montants et alertes",
   "Python confronte l’adresse de facturation à celle de l’établissement. Il rapproche les montants lisibles avec le QR. La réception relit les écarts et les passages ambigus.",
@@ -60,14 +60,14 @@ const couverture = tache("Calculer la couverture", local, "Inventaire et résult
   "Une zone contrôlée, descriptive ou avec une anomalie expliquée compte comme analysée. Les zones à confirmer et non analysées restent à examiner. Une page illisible ou tronquée rend le pourcentage indéterminé.",
   "analyse.py · preparer() → couverture.py · mesurer()")
 const mesurer = tache("Compter les appels", local, "Usage transmis par le modèle", "Jetons, durée et coût si le tarif est renseigné",
-  "Le compteur enregistre chaque appel de tri ou d’extraction, y compris s’il échoue. Le rapport de consommation rassemble ces mesures. L’import, le rendu d’une page et le survol restent locaux.",
+  "Le compteur enregistre chaque appel de tri ou d’extraction dans SQLite, y compris s’il échoue. Le tableau de consommation regroupe les mesures par modèle et par étape. L’import, le rendu d’une page et le survol restent locaux.",
   "consommation.py · Mesure → GET /api/consommation")
 const preparer = tache("Préparer le PDF", "Navigateur", "Un fichier ou une archive", "Un document par requête",
   "Un PDF est conservé dans l’onglet. Pour un ZIP, le serveur local renvoie chaque PDF séparément. Rien ne part chez OpenAI lors de cet import.",
   "interface/session.js · importer() → POST /api/lot → lot.py · ouvrir_lot()")
 const envoyer = tache("Envoyer au serveur", "Navigateur", "PDF sélectionné", "Requête sur localhost",
   "Le navigateur envoie le PDF et, le cas échéant, le type confirmé. Il transmet la clé si vous l’avez collée pour cette séance. Le serveur peut aussi lire la clé enregistrée, puis refait l’inventaire du PDF avant le tri.",
-  "interface/session.js · requete() → POST /api/traiter → serveur.py ou app.py")
+  "POST /api/traiter → serveur.py · envoyer_document() → app.py · travailler()")
 const format = tache("Valider le JSON", "modele.py", "Réponse structurée", "Champs conformes au schéma",
   "Le PDF est encodé en base64 dans input_file. Le paramètre json_schema impose les champs. La fonction vérifie la structure de la réponse avant de rendre les données au programme.",
   "modele.py · lire_sortie() → conforme()")

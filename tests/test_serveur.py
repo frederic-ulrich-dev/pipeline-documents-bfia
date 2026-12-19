@@ -58,7 +58,7 @@ class ServeurTest(unittest.TestCase):
         statut, page = self.requete("/", methode="GET")
         self.assertEqual(statut, 200)
         self.assertIn("Les Mélèzes", page.decode())
-        for chemin in ("/style.css", "/session.js", "/fiche.js", "/alpes.svg", "/sapin.svg"):
+        for chemin in ("/style.css", "/session.js", "/ecran.js", "/fiche.js", "/alpes.svg", "/sapin.svg"):
             self.assertEqual(self.requete(chemin, methode="GET")[0], 200, chemin)
         for route in ("/README.md", "/app.py", "/../tests", "/.git/HEAD", "/%2e%2e/app.py"):
             self.assertEqual(self.requete(route, methode="GET")[0], 404)
@@ -71,12 +71,12 @@ class ServeurTest(unittest.TestCase):
         self.assertIsNone(lecteur["couverture"]["pourcentage"])
         self.assertIn("scan", lecteur["pages"][0]["avertissement"])
         for numero in ("0", "-1", "3.5", "11", "x", ""):
-            self.assertEqual(self.requete("/api/page", entetes={"X-Page": numero})[0], 400)
+            self.assertEqual(self.requete("/api/page", b"", {"X-Page": numero})[0], 400)
         self.assertEqual(self.requete("/api/page", entetes={"X-Page": "2"})[0], 422)
         statut, contenu = self.requete("/api/page", pdf_vide(2), {"X-Page": "2"})
         self.assertEqual(statut, 200)
         self.assertTrue(contenu.startswith(b"\x89PNG"))
-        self.assertEqual(self.requete("/api/page", entetes={"Origin": "null", "X-Page": "1"})[0], 403)
+        self.assertEqual(self.requete("/api/page", b"", {"Origin": "null", "X-Page": "1"})[0], 403)
         modele.assert_not_called()
 
     @patch("app.Modele")

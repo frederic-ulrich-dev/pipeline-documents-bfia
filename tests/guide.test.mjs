@@ -1,8 +1,30 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import test from "node:test"
 import * as guide from "../interface/processus.js"
 
 const versions = ["manuel", "logiciel", "assiste"]
+const lire = fichier => readFileSync(new URL("../" + fichier, import.meta.url), "utf8")
+
+test("La fiche C présente les dépendances installées et les deux opérations du modèle configuré", () => {
+  const fiche = lire("interface/index.html").split('id="fiche-technique"')[1]?.split("</details>")[0]
+  assert.ok(fiche, "Fiche technique absente")
+  const modele = lire("modele.py").match(/MODELE = "([^"]+)"/)[1]
+  const seuil = Number(lire("modele.py").match(/SEUIL_TRI = ([\d.]+)/)[1])
+  const bibliotheques = [...lire("requirements.txt").matchAll(/^([\w-]+)==/gm)].map(m => m[1])
+  for (const terme of [...bibliotheques, modele, seuil * 100 + " %", "Decisions", "Responses",
+    "IndexedDB", "SQLite", "sessionStorage", "JavaScript", "Decimal"]) {
+    assert.ok(fiche.toLowerCase().includes(terme.toLowerCase()), terme)
+  }
+})
+
+test("Le plein écran est accessible depuis la réception, le guide et le lecteur", () => {
+  const html = lire("interface/index.html")
+  for (const repere of ["<header>", '<dialog id="aide"', '<dialog id="lecteur"']) {
+    const corps = html.split(repere)[1].split(/<\/header>|<\/dialog>/)[0]
+    assert.ok(corps.includes("plein-ecran"), repere)
+  }
+})
 
 function parcourir(etapes) {
   return etapes.flatMap(etape => [etape, ...Object.values(etape.branches || {}).flatMap(parcourir)])

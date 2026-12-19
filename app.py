@@ -25,6 +25,7 @@ RESSOURCES = {
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
     "/session.js": ("session.js", "text/javascript"),
+    "/ecran.js": ("ecran.js", "text/javascript"),
     "/fiche.js": ("fiche.js", "text/javascript"),
     "/lecteur.js": ("lecteur.js", "text/javascript"),
     "/lecteur.css": ("lecteur.css", "text/css"),

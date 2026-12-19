@@ -16,6 +16,9 @@ body:has(#lecteur[open]) { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 #lecteur[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+:fullscreen #lecteur { width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
+#lecteur .plein-ecran span { display: none; }
+#lecteur .plein-ecran { flex: none; }
 #lecteur::backdrop { background: #092c28b8; }
 #lecteur :is(button,a) { gap: 6px; padding: 7px 10px; min-height: 36px; font-size: 13px; }
 #lecteur p { margin: 0; font-size: 14px; line-height: 1.55; }
@@ -121,7 +124,7 @@ body:has(#lecteur[open]) { overflow: hidden; }
 @media (max-width: 740px) {
   .bande-lecture { padding: 6px; gap: 5px; }
   .bande-lecture :is(button,a) span { display: none; }
-  #document-lu { flex: 1; font-size: 14px; }
+  #document-lu { flex: 1; min-width: 0; font-size: 14px; }
   .plan-lecture { grid-template-columns: minmax(0, 1fr); grid-template-rows: 48% 52%; }
   #barre-page { padding: 1px 6px; }
   #papier { padding: 12px; }

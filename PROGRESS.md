@@ -1,5 +1,14 @@
 # Traitement des documents
 
+## 19 décembre 2026 · Présentation et reprise de la séance
+
+La version locale du port 8002 réunit le lecteur et les changements de la branche principale jusqu’à la fusion de la PR #29. La boîte affiche la consommation. Le navigateur enregistre les pièces et les fiches dans IndexedDB, avec un identifiant de séance dans sessionStorage. Une clé collée reste en mémoire et doit être saisie à nouveau après actualisation. Une ancienne page chargée avant cette évolution ne peut pas enregistrer rétroactivement ses pièces.
+
+- Le lien `/#technique-c` ouvre la fiche d’architecture et le schéma détaillé. Le format simplifié passe en vertical lorsque des choix sont imbriqués. La fiche précise le rôle du navigateur, de FastAPI, des bibliothèques PDF et QR, du modèle, des contrôles et du stockage.
+- Le plein écran du navigateur est accessible depuis la boîte, le guide et le lecteur, sans installation. La fiche 05 reste sélectionnée au changement d’affichage dans le lecteur.
+- Chrome a restauré les huit aperçus après actualisation sans relancer la lecture. La fiche 05 traitée avec une réponse simulée conserve les montants et les informations de consommation. La fin tardive d’une lecture ne réenregistre plus une pièce retirée.
+- Contrôles visuels de 320 à 1 366 px, dont la vue du projecteur à 1 366 × 768. Les six tests du guide et 179 tests Python passent. Deux contrôles de droits Unix sont ignorés sous Windows. Les tests de rejet des en-têtes de page évitent d’envoyer un PDF que le serveur refuserait avant de le lire.
+
 ## 19 décembre 2026 · Lecteur de documents (#11)
 
 La réception doit pouvoir retrouver sur le document les passages analysés, les contrôles et les éléments restant à examiner. Le travail part de la version 322d98e.

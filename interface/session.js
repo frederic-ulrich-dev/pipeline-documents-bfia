@@ -46,6 +46,7 @@ async function magasin(mode, action) {
 }
 
 function memoriser(doc) {
+  if (!pieces.includes(doc)) return
   doc.cle ??= seanceId + ":" + hasard()
   doc.rang ??= Date.now() + Math.random()
   const { cle, rang, fichier, fiche, apercu, erreur } = doc
@@ -119,8 +120,10 @@ function afficher() {
   id("lancer").textContent = occupe ? "En cours…" : restant === 0 ? "Lot traité"
     : restant === 1 ? "Traiter 1 PDF" : "Traiter les " + restant + " PDF"
   for (const nom of ["ajouter", "choisir", "vider", "reglages", "tester"]) id(nom).disabled = occupe
-  id("reglages").querySelector("span").textContent = cle ? "Clé en mémoire"
+  const libelleCle = cle ? "Clé en mémoire"
     : coffre === "enregistree" ? "Clé enregistrée" : "Clé OpenAI"
+  id("reglages").querySelector("span").textContent = libelleCle
+  id("reglages").setAttribute("aria-label", libelleCle)
   id("vide").hidden = !!visibles.length
   id("liste").replaceChildren(...visibles.map(doc => ligne(doc, doc === selection, () => choisir(doc))))
   const courant = selection
@@ -163,7 +166,7 @@ async function lire(doc) {
   afficher()
   try {
     doc.apercu = await requete("apercu", doc.fichier)
-    memoriser(doc)
+    await memoriser(doc)
   } catch (erreur) {
     doc.echecLocal = erreur.message
   } finally {
@@ -232,7 +235,7 @@ async function traiter(lot, type) {
       else faits++
     } finally {
       doc.enCours = false
-      memoriser(doc)
+      await memoriser(doc)
     }
     if (arret) break
   }
