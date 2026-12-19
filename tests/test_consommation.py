@@ -1,6 +1,7 @@
 import json
 import os
 import secrets
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -40,6 +41,7 @@ class ConsommationTest(unittest.TestCase):
 
     def test_lire_usage_des_deux_formats_sans_inventer(self):
         self.assertEqual(lire_usage(USAGE_RESPONSES), {"jetons_entree": 2000, "jetons_cache": 500,
+                                                       "jetons_ecriture_30m": None, "jetons_ecriture_12h": None,
                                                        "jetons_sortie": 300, "jetons_raisonnement": 120})
         chat = {"prompt_tokens": 40, "completion_tokens": 3, "prompt_tokens_details": {"cached_tokens": 0}}
         self.assertEqual(lire_usage(chat)["jetons_entree"], 40)
@@ -58,6 +60,52 @@ class ConsommationTest(unittest.TestCase):
         self.assertEqual(mesure.resume()["jetons_raisonnement"], 120)
         self.assertEqual(mesure.appels[0]["operation"], "extraction")
         self.assertEqual(mesure.appels[0]["modele"], "gpt-6-luna")
+
+    def test_ecritures_en_cache_au_prix_d_ecriture(self):
+        # Réponse réelle de l'extraction de la facture 05 (19.12.2026), reprise telle quelle.
+        usage = {"input_tokens": 3611, "input_tokens_details": {"cache_write_tokens": 3608,
+                 "cache_write_tokens_details": {"ttl_12h_tokens": 0, "ttl_30m_tokens": 3608}, "cached_tokens": 0},
+                 "output_tokens": 122, "output_tokens_details": {"reasoning_tokens": 58}, "total_tokens": 3733}
+        self.assertEqual((lire_usage(usage)["jetons_ecriture_30m"], lire_usage(usage)["jetons_ecriture_12h"]),
+                         (3608, 0))
+        sans_detail = {"input_tokens": 100, "input_tokens_details": {"cache_write_tokens": 80}, "output_tokens": 1}
+        self.assertEqual(lire_usage(sans_detail)["jetons_ecriture_30m"], 80)
+        consommation.ajouter_tarif("gpt-6-luna", "0.10", "0.01", "0.50", "USD", "https://exemple.invalid",
+                                   depuis="2026-01-01", chemin=self.base, ecriture_30m="0.125", ecriture_12h="0.25")
+        mesure = Mesure(lambda *args: reponse_extraction(usage), self.journal, document="05")
+        Modele("sk-test", mesure).extraire(type("Doc", (), {"pdf": b"%PDF-"})(), "facture")
+        # 3 × 0,10 + 3 608 × 0,125 + 122 × 0,50 = 512,3 par million
+        self.assertEqual(mesure.resume()["cout"], "0.000512")
+        self.assertEqual(rapport(chemin=self.base)["lignes"][0]["jetons_ecriture"], 3608)
+
+    def test_sans_prix_d_ecriture_l_ecriture_coute_l_entree(self):
+        self.tarif(entree="1", cache="0.1", sortie="0")
+        usage = {"input_tokens": 1_000_000, "input_tokens_details": {"cache_write_tokens": 1_000_000},
+                 "output_tokens": 0}
+        mesure = Mesure(lambda *args: reponse_extraction(usage), self.journal)
+        Modele("sk-test", mesure).extraire(type("Doc", (), {"pdf": b"%PDF-"})(), "facture")
+        self.assertEqual(mesure.resume()["cout"], "1.000000")
+
+    def test_migration_d_une_base_version_1(self):
+        ancienne = sqlite3.connect(self.base)
+        ancienne.executescript(consommation.SCHEMA)
+        ancienne.execute("PRAGMA user_version = 1")
+        brut = json.dumps({"input_tokens": 50, "input_tokens_details": {"cache_write_tokens": 40,
+                           "cache_write_tokens_details": {"ttl_12h_tokens": 10}}, "output_tokens": 5})
+        ancienne.execute("INSERT INTO appels_modele (date, profil, fournisseur, modele, operation, statut, duree, "
+                         "jetons_entree, jetons_cache, jetons_sortie, usage_brut) VALUES ('2026-12-19T10:00:00+00:00', "
+                         "'defaut', 'openai', 'm', 'extraction', 200, 1, 50, 0, 5, ?)", (brut,))
+        ancienne.execute("INSERT INTO tarifs (fournisseur, modele, entree, cache, sortie, devise, depuis, source) "
+                         "VALUES ('openai', 'm', '1', '0.1', '2', 'USD', '2026-01-01', 's')")
+        ancienne.commit()
+        ancienne.close()
+        with consommation.ouvrir(self.base) as base:
+            self.assertEqual(base.execute("PRAGMA user_version").fetchone()[0], 2)
+            ligne = base.execute("SELECT jetons_ecriture_30m, jetons_ecriture_12h FROM appels_modele").fetchone()
+            self.assertEqual(tuple(ligne), (30, 10))
+            self.assertIsNone(base.execute("SELECT ecriture_30m FROM tarifs").fetchone()[0])
+        base.close()
+        self.assertEqual(rapport(chemin=self.base)["total"]["cout"], "0.000060")
 
     def test_rien_du_document_ni_de_la_cle_dans_la_base(self):
         cle = "sk-secret-" + secrets.token_hex(8)

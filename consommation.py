@@ -6,9 +6,13 @@ repéré que par l'empreinte SHA-256 de son PDF.
 
 Les prix ne sont jamais devinés : vous les saisissez depuis la page tarifaire du fournisseur.
 Ils sont datés, et chaque appel est compté au tarif valable le jour de l'appel.
+Les jetons d'entrée se répartissent en trois prix : normal, lu en cache, écrit en cache
+(30 minutes ou 12 heures). Une écriture en cache n'est pas gratuite : depuis GPT-5.6, elle coûte
+1,25 fois le prix d'entrée pour 30 minutes et 2,5 fois pour 12 heures (guide « prompt caching » d'OpenAI).
 
-    python consommation.py tarif --modele gpt-6-luna --entree 1.25 --cache 0.125 --sortie 10 \\
-        --devise USD --source https://…           prix par million de jetons
+    python consommation.py tarif --modele gpt-6-luna --entree 0.10 --cache 0.01 --sortie 0.50 \\
+        --ecriture-30m 0.125 --ecriture-12h 0.25 --devise USD --source https://…
+                                                  prix par million de jetons
     python consommation.py tarifs                 liste les tarifs saisis
     python consommation.py rapport [--depuis AAAA-MM-JJ]
 
@@ -29,8 +33,10 @@ from modele import ErreurModele
 
 
 OPERATIONS = {"decisions": "tri", "responses": "extraction"}
+CHAMPS_JETONS = ("jetons_entree", "jetons_cache", "jetons_ecriture_30m", "jetons_ecriture_12h",
+                 "jetons_sortie", "jetons_raisonnement")
 MILLION = Decimal(1_000_000)
-VERSION = 1
+VERSION = 2
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tarifs (
     id INTEGER PRIMARY KEY,
@@ -60,11 +66,32 @@ def ouvrir(chemin=None):
     chemin.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     base = sqlite3.connect(chemin, timeout=5)
     base.row_factory = sqlite3.Row
-    if base.execute("PRAGMA user_version").fetchone()[0] < VERSION:
+    version = base.execute("PRAGMA user_version").fetchone()[0]
+    if version < 1:
         base.execute("PRAGMA journal_mode=WAL")
         base.executescript(SCHEMA)
-        base.execute(f"PRAGMA user_version = {VERSION}")
+        base.execute("PRAGMA user_version = 1")
+    if version < 2:
+        migrer_ecritures_cache(base)
     return base
+
+
+def migrer_ecritures_cache(base):
+    """Version 2 : jetons écrits en cache et leurs prix. Les appels déjà notés sont relus depuis usage_brut."""
+    with base:
+        for table, colonne, genre in (("appels_modele", "jetons_ecriture_30m", "INTEGER"),
+                                      ("appels_modele", "jetons_ecriture_12h", "INTEGER"),
+                                      ("tarifs", "ecriture_30m", "TEXT"), ("tarifs", "ecriture_12h", "TEXT")):
+            base.execute(f"ALTER TABLE {table} ADD COLUMN {colonne} {genre}")
+        for identifiant, brut in base.execute("SELECT id, usage_brut FROM appels_modele "
+                                              "WHERE usage_brut IS NOT NULL").fetchall():
+            try:
+                jetons = lire_usage(json.loads(brut))
+            except ValueError:
+                continue
+            base.execute("UPDATE appels_modele SET jetons_ecriture_30m = ?, jetons_ecriture_12h = ? WHERE id = ?",
+                         (jetons["jetons_ecriture_30m"], jetons["jetons_ecriture_12h"], identifiant))
+        base.execute("PRAGMA user_version = 2")
 
 
 def entier(valeur):
@@ -75,12 +102,15 @@ def lire_usage(usage):
     """Jetons d'une réponse. Accepte le format « responses » (input_tokens…) et le format
     « chat » (prompt_tokens…). Un champ absent reste vide (None), jamais inventé."""
     if not isinstance(usage, dict):
-        return {"jetons_entree": None, "jetons_cache": None, "jetons_sortie": None, "jetons_raisonnement": None}
+        return dict.fromkeys(CHAMPS_JETONS)
     entree = usage.get("input_tokens", usage.get("prompt_tokens"))
     sortie = usage.get("output_tokens", usage.get("completion_tokens"))
     details_entree = usage.get("input_tokens_details") or usage.get("prompt_tokens_details") or {}
     details_sortie = usage.get("output_tokens_details") or usage.get("completion_tokens_details") or {}
+    ecriture_30m, ecriture_12h = lire_ecritures(details_entree if isinstance(details_entree, dict) else {})
     return {
+        "jetons_ecriture_30m": ecriture_30m,
+        "jetons_ecriture_12h": ecriture_12h,
         "jetons_entree": entier(entree),
         "jetons_cache": entier(details_entree.get("cached_tokens")) if isinstance(details_entree, dict) else None,
         "jetons_sortie": entier(sortie),
@@ -89,18 +119,34 @@ def lire_usage(usage):
     }
 
 
+def lire_ecritures(details):
+    """Jetons écrits en cache, par durée. Sans détail, tout compte en 30 minutes, la durée par défaut."""
+    total = entier(details.get("cache_write_tokens"))
+    if total is None:
+        return None, None
+    duree = details.get("cache_write_tokens_details")
+    duree = duree if isinstance(duree, dict) else {}
+    douze = entier(duree.get("ttl_12h_tokens")) or 0
+    return max(total - douze, 0), min(douze, total)
+
+
 def tarif_du_jour(base, modele, jour):
     return base.execute("SELECT * FROM tarifs WHERE modele = ? AND depuis <= ? ORDER BY depuis DESC, id DESC "
                         "LIMIT 1", (modele, jour)).fetchone()
 
 
 def cout(appel, tarif):
-    """Coût d'un appel en devise du tarif. Les jetons en cache sont comptés au prix du cache ;
-    les jetons de raisonnement sont déjà inclus dans les jetons de sortie."""
+    """Coût d'un appel en devise du tarif. Les jetons d'entrée sont lus en cache, écrits en cache
+    ou normaux, chacun à son prix. Sans prix d'écriture saisi (modèles plus anciens), l'écriture
+    coûte le prix d'entrée. Les jetons de raisonnement sont déjà inclus dans les jetons de sortie."""
     if tarif is None or appel["jetons_entree"] is None or appel["jetons_sortie"] is None:
         return None
-    cache = appel["jetons_cache"] or 0
-    total = ((appel["jetons_entree"] - cache) * Decimal(tarif["entree"]) + cache * Decimal(tarif["cache"])
+    entree = Decimal(tarif["entree"])
+    lus = appel["jetons_cache"] or 0
+    trente, douze = appel["jetons_ecriture_30m"] or 0, appel["jetons_ecriture_12h"] or 0
+    normaux = max(appel["jetons_entree"] - lus - trente - douze, 0)
+    total = (normaux * entree + lus * Decimal(tarif["cache"])
+             + trente * Decimal(tarif["ecriture_30m"] or entree) + douze * Decimal(tarif["ecriture_12h"] or entree)
              + appel["jetons_sortie"] * Decimal(tarif["sortie"]))
     return total / MILLION
 
@@ -117,9 +163,10 @@ class Journal:
                 base.execute(
                     "INSERT INTO appels_modele (date, document, entreprise, utilisateur, profil, fournisseur, "
                     "modele, operation, statut, duree, jetons_entree, jetons_cache, jetons_sortie, "
-                    "jetons_raisonnement, usage_brut) VALUES (:date, :document, :entreprise, :utilisateur, "
-                    ":profil, :fournisseur, :modele, :operation, :statut, :duree, :jetons_entree, "
-                    ":jetons_cache, :jetons_sortie, :jetons_raisonnement, :usage_brut)", appel)
+                    "jetons_raisonnement, jetons_ecriture_30m, jetons_ecriture_12h, usage_brut) VALUES (:date, "
+                    ":document, :entreprise, :utilisateur, :profil, :fournisseur, :modele, :operation, :statut, "
+                    ":duree, :jetons_entree, :jetons_cache, :jetons_sortie, :jetons_raisonnement, "
+                    ":jetons_ecriture_30m, :jetons_ecriture_12h, :usage_brut)", appel)
                 tarif = tarif_du_jour(base, appel["modele"], appel["date"][:10])
             base.close()
             return cout(appel, tarif), tarif["devise"] if tarif else None
@@ -166,7 +213,7 @@ class Mesure:
     def resume(self):
         """Ce que ce document a consommé, pour l'afficher avec la fiche."""
         total = {"appels": len(self.appels)}
-        for champ in ("jetons_entree", "jetons_cache", "jetons_sortie", "jetons_raisonnement"):
+        for champ in CHAMPS_JETONS:
             valeurs = [appel[champ] for appel in self.appels if appel[champ] is not None]
             total[champ] = sum(valeurs) if valeurs else None
         couts = [appel["cout"] for appel in self.appels]
@@ -189,7 +236,8 @@ def rapport(depuis=None, chemin=None):
                               (depuis or "",)).fetchall()
         tarifs = {}
         groupes = defaultdict(lambda: {"appels": 0, "erreurs": 0, "documents": set(), "jetons_entree": 0,
-                                       "jetons_cache": 0, "jetons_sortie": 0, "cout": Decimal(0),
+                                       "jetons_cache": 0, "jetons_ecriture": 0, "jetons_sortie": 0,
+                                       "cout": Decimal(0),
                                        "devises": set(), "sans_tarif": 0})
         documents, sans_tarif, total_cout, devises = set(), 0, Decimal(0), set()
         for appel in appels:
@@ -205,6 +253,7 @@ def rapport(depuis=None, chemin=None):
                 documents.add(appel["document"])
             for champ in ("jetons_entree", "jetons_cache", "jetons_sortie"):
                 groupe[champ] += appel[champ] or 0
+            groupe["jetons_ecriture"] += (appel["jetons_ecriture_30m"] or 0) + (appel["jetons_ecriture_12h"] or 0)
             montant = cout(appel, tarif)
             if montant is None:
                 if appel["statut"] == 200:
@@ -219,7 +268,8 @@ def rapport(depuis=None, chemin=None):
     # Des montants en devises différentes ne s'additionnent pas : le total reste alors vide.
     lignes = [{"modele": modele, "operation": operation, "appels": g["appels"], "erreurs": g["erreurs"],
                "documents": len(g["documents"]), "jetons_entree": g["jetons_entree"],
-               "jetons_cache": g["jetons_cache"], "jetons_sortie": g["jetons_sortie"],
+               "jetons_cache": g["jetons_cache"], "jetons_ecriture": g["jetons_ecriture"],
+               "jetons_sortie": g["jetons_sortie"],
                "cout": arrondi(g["cout"]) if len(g["devises"]) == 1 else None,
                "devise": "/".join(sorted(g["devises"])) or None,
                "sans_tarif": g["sans_tarif"]}
@@ -252,12 +302,13 @@ def jour(texte):
         raise argparse.ArgumentTypeError("date AAAA-MM-JJ attendue") from None
 
 
-def ajouter_tarif(modele, entree, cache, sortie, devise, source, fournisseur="openai", depuis=None, chemin=None):
+def ajouter_tarif(modele, entree, cache, sortie, devise, source, fournisseur="openai", depuis=None, chemin=None,
+                  ecriture_30m=None, ecriture_12h=None):
     with ouvrir(chemin) as base:
-        base.execute("INSERT INTO tarifs (fournisseur, modele, entree, cache, sortie, devise, depuis, source) "
-                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (fournisseur, modele, entree, cache, sortie,
-                                                         devise.upper(), depuis or date.today().isoformat(),
-                                                         source))
+        base.execute("INSERT INTO tarifs (fournisseur, modele, entree, cache, sortie, devise, depuis, source, "
+                     "ecriture_30m, ecriture_12h) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                     (fournisseur, modele, entree, cache, sortie, devise.upper(),
+                      depuis or date.today().isoformat(), source, ecriture_30m, ecriture_12h))
     base.close()
 
 
@@ -269,6 +320,8 @@ def principal(arguments=None):
     tarif.add_argument("--fournisseur", default="openai")
     for champ in ("entree", "cache", "sortie"):
         tarif.add_argument("--" + champ, required=True, type=prix)
+    tarif.add_argument("--ecriture-30m", type=prix, help="écriture en cache, 30 minutes (sinon : prix d'entrée)")
+    tarif.add_argument("--ecriture-12h", type=prix, help="écriture en cache, 12 heures (sinon : prix d'entrée)")
     tarif.add_argument("--devise", required=True, choices=("USD", "CHF", "EUR"), type=str.upper)
     tarif.add_argument("--source", required=True, help="lien vers la page tarifaire officielle")
     tarif.add_argument("--depuis", type=jour, help="date d'effet (aujourd'hui par défaut)")
@@ -279,7 +332,8 @@ def principal(arguments=None):
 
     if options.action == "tarif":
         ajouter_tarif(options.modele, options.entree, options.cache, options.sortie, options.devise,
-                      options.source, options.fournisseur, options.depuis)
+                      options.source, options.fournisseur, options.depuis, ecriture_30m=options.ecriture_30m,
+                      ecriture_12h=options.ecriture_12h)
         print(f"Tarif enregistré pour {options.modele} (par million de jetons, {options.devise}).")
     elif options.action == "tarifs":
         with ouvrir() as base:
@@ -289,17 +343,19 @@ def principal(arguments=None):
             print("Aucun tarif saisi.")
         for t in lignes:
             print(f"{t['depuis']}  {t['fournisseur']}/{t['modele']}  entrée {t['entree']}  cache {t['cache']}  "
+                  f"écriture 30 min {t['ecriture_30m'] or '= entrée'}  12 h {t['ecriture_12h'] or '= entrée'}  "
                   f"sortie {t['sortie']} {t['devise']}/M  ({t['source']})")
     else:
         donnees = rapport(options.depuis)
         if not donnees["lignes"]:
             print("Aucun appel enregistré.")
             return
-        print(f"{'modèle':<16}{'opération':<12}{'appels':>7}{'docs':>6}{'entrée':>10}{'cache':>8}{'sortie':>9}"
-              f"{'coût':>14}")
+        print(f"{'modèle':<16}{'opération':<12}{'appels':>7}{'docs':>6}{'entrée':>10}{'lu cache':>9}"
+              f"{'écrit':>8}{'sortie':>9}{'coût':>14}")
         for ligne in donnees["lignes"]:
             print(f"{ligne['modele']:<16}{ligne['operation']:<12}{ligne['appels']:>7}{ligne['documents']:>6}"
-                  f"{ligne['jetons_entree']:>10}{ligne['jetons_cache']:>8}{ligne['jetons_sortie']:>9}"
+                  f"{ligne['jetons_entree']:>10}{ligne['jetons_cache']:>9}{ligne['jetons_ecriture']:>8}"
+                  f"{ligne['jetons_sortie']:>9}"
                   f"{(ligne['cout'] or '—'):>10} {ligne['devise'] or ''}")
         total = donnees["total"]
         print(f"\n{total['appels']} appels · {total['documents']} documents · coût {total['cout'] or '—'} "
