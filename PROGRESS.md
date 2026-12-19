@@ -1,5 +1,16 @@
 # Traitement des documents
 
+## 19 décembre 2026 · Lecteur de documents (#11)
+
+La réception doit pouvoir retrouver sur le document les passages analysés, les contrôles et les éléments restant à examiner. Le travail part de la version 322d98e.
+
+1. Inventorier localement les zones de chaque page, puis mesurer la couverture indépendamment du statut de la fiche.
+2. Relier les passages aux contrôles des montants et du destinataire, aux clauses des offres et aux actions demandées par les courriers.
+3. Présenter la page et ses explications côte à côte. Préserver la lecture sans clé et le protocole des tests de modèles.
+4. Vérifier les huit PDF, les documents incomplets, le clavier, le tactile et la navigation entre les pages.
+
+Le calcul de couverture est vérifié sur plusieurs pages. Une anomalie identifiée compte comme analysée. Un inventaire incomplet rend le pourcentage indéterminé.
+
 ## 18 décembre 2026
 
 L’hôtel veut classer une série de pièces, retrouver le document original et comprendre les écarts de paiement. La réception choisit les PDF sur son ordinateur et consulte une fiche par document. Le tri manuel doit permettre de poursuivre la lecture sans refaire le classement.
