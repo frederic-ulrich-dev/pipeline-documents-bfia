@@ -1,0 +1,22 @@
+# Clé OpenAI gardée chiffrée sur la machine (coffre.py), montée en lecture seule dans le conteneur.
+# Ni le coffre ni la clé maître n'entrent dans l'image.
+#   python coffre.py enregistrer                                   (une fois, sur la machine)
+#   docker compose -f compose.yaml -f compose.cle.yaml up -d --build
+services:
+  app:
+    environment:
+      BFIA_COFFRE: /run/secrets/coffre
+      BFIA_CLE_MAITRE: /run/secrets/cle_maitre
+    secrets:
+      - source: coffre
+        uid: "10001"
+        mode: 0400
+      - source: cle_maitre
+        uid: "10001"
+        mode: 0400
+
+secrets:
+  coffre:
+    file: ./.env.chiffre
+  cle_maitre:
+    file: ${CLE_MAITRE:-~/.config/boite-reception/cle-maitre}

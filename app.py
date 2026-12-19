@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+from coffre import CoffreInvalide, etat as etat_coffre, lire_cle
 from evaluation import plan as plan_evaluation, repondre_bilan
 from lecture import MAX_OCTETS, Document, PdfInvalide, lire_qr
 from lot import ouvrir_lot
@@ -88,6 +89,8 @@ class Requete(BaseHTTPRequestHandler):
             return self.erreur(403, "Accès local uniquement.")
         if self.path == "/api/evaluation":
             return self.repondre(200, plan_evaluation())
+        if self.path == "/api/session":
+            return self.repondre(200, {"cle": etat_coffre()})
         if self.path not in RESSOURCES:
             return self.erreur(404, "Page inconnue.")
         fichier, mime = RESSOURCES[self.path]
@@ -113,6 +116,12 @@ class Requete(BaseHTTPRequestHandler):
         if not re.fullmatch(r"[0-9]{1,9}", taille) or not 0 < int(taille) <= MAX_OCTETS:
             return self.erreur(413, "Fichier vide ou trop volumineux. Limite de 8 Mo.")
         cle = self.headers.get("Authorization", "")
+        if self.path == "/api/traiter" and not cle:
+            # Pas de clé collée dans la page : on prend celle du coffre chiffré (coffre.py).
+            try:
+                cle = "Bearer " + (lire_cle() or "")
+            except CoffreInvalide as erreur:
+                return self.erreur(500, str(erreur))
         if self.path == "/api/traiter" and not re.fullmatch(r"Bearer [!-~]{8,512}", cle):
             return self.erreur(401, "Renseignez votre clé OpenAI.")
         nature = self.headers.get("X-Type")

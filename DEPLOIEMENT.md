@@ -39,6 +39,16 @@ Ouvrez <http://localhost:8080>. Un autre port se choisit avec `PORT_PUBLIC=8090 
 
 Après un `git pull`, relancez `docker compose up -d --build` pour reconstruire l’image.
 
+### Avec la clé OpenAI enregistrée sur le serveur
+
+Sur la machine qui fait tourner Docker, enregistrez la clé une fois (`python coffre.py enregistrer`, voir le README). Lancez ensuite avec le fichier complémentaire :
+
+```bash
+docker compose -f compose.yaml -f compose.cle.yaml up -d --build
+```
+
+Le coffre et la clé maître sont montés en lecture seule dans `/run/secrets`, jamais copiés dans l’image. Si la clé maître est ailleurs que dans `~/.config/boite-reception/cle-maitre`, indiquez son chemin dans `CLE_MAITRE=…`.
+
 ## Utiliser un serveur à distance par SSH
 
 Le port reste fermé au réseau. Depuis votre ordinateur, ouvrez un tunnel vers le serveur puis utilisez l’adresse locale.
@@ -51,7 +61,7 @@ ssh -N -L 8080:127.0.0.1:8080 serveur
 
 ## Avant toute exposition sur Internet
 
-Ce déploiement reste privé. La page reçoit une clé OpenAI personnelle et des PDF avec des coordonnées de paiement. Une adresse publique demanderait au minimum le HTTPS, une authentification devant Nginx et l’ajout du nom dans `server_name`, après accord de l’équipe.
+Ce déploiement reste privé. Avec `compose.cle.yaml`, chaque visiteur dépense la clé du serveur. La page reçoit aussi une clé OpenAI personnelle et des PDF avec des coordonnées de paiement. Une adresse publique demanderait au minimum le HTTPS, une authentification devant Nginx et l’ajout du nom dans `server_name`, après accord de l’équipe.
 
 ## Vérifié
 
@@ -63,3 +73,4 @@ Sur un Mac mini (Docker Desktop, arm64), à travers un tunnel SSH :
 - en-têtes de sécurité de l’application conservés, version de Nginx masquée ;
 - import et lecture locale dans Chrome ;
 - plan du test de justesse et de stabilité (`/api/evaluation`) prêt dans le conteneur, bilan calculé à travers Nginx.
+- avec `compose.cle.yaml` et une fausse clé : coffre lisible dans le conteneur (`/api/session` → `enregistree`), traitement envoyé avec la clé du coffre (OpenAI répond 401 « clé refusée », comme prévu), chemin `~` de la clé maître bien résolu.

@@ -17,6 +17,9 @@ from test_lecture import pdf_vide
 class ServeurTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # Jamais le vrai coffre de la machine pendant les tests : aucun appel payant possible.
+        cls.sans_coffre = patch.dict("os.environ", {"BFIA_COFFRE": "/nonexistent/.env.chiffre"})
+        cls.sans_coffre.start()
         cls.serveur = creer_serveur(0)
         cls.port = cls.serveur.server_port
         cls.thread = threading.Thread(target=cls.serveur.serve_forever, daemon=True)
@@ -28,6 +31,7 @@ class ServeurTest(unittest.TestCase):
         cls.serveur.shutdown()
         cls.serveur.server_close()
         cls.thread.join()
+        cls.sans_coffre.stop()
 
     def requete(self, route="/api/apercu", corps=None, entetes=None, methode="POST"):
         connexion = HTTPConnection("127.0.0.1", self.port, timeout=5)

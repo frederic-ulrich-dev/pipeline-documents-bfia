@@ -8,6 +8,7 @@ let selection
 let filtre = false
 let occupe = false
 let cle = ""
+let coffre = "absente"
 let suite
 
 function informer(message = "", erreur = false) {
@@ -46,7 +47,8 @@ function afficher() {
   id("lancer").textContent = occupe ? "En cours…" : restant === 0 ? "Lot traité"
     : restant === 1 ? "Traiter 1 PDF" : "Traiter les " + restant + " PDF"
   for (const nom of ["ajouter", "choisir", "vider", "reglages", "tester"]) id(nom).disabled = occupe
-  id("reglages").querySelector("span").textContent = cle ? "Clé en mémoire" : "Clé OpenAI"
+  id("reglages").querySelector("span").textContent = cle ? "Clé en mémoire"
+    : coffre === "enregistree" ? "Clé enregistrée" : "Clé OpenAI"
   id("vide").hidden = !!visibles.length
   id("liste").replaceChildren(...visibles.map(doc => ligne(doc, doc === selection, () => choisir(doc))))
   const courant = selection
@@ -61,7 +63,7 @@ function afficher() {
 async function requete(route, fichier, type) {
   const headers = { "Content-Type": route === "lot" ? "application/zip" : "application/pdf" }
   headers["X-Fichier"] = encodeURIComponent(fichier.name)
-  if (route === "traiter") headers.Authorization = "Bearer " + cle
+  if (route === "traiter" && cle) headers.Authorization = "Bearer " + cle
   if (type) headers["X-Type"] = type
   let reponse, donnees
   try {
@@ -102,14 +104,34 @@ function regler(action) {
   id("but").textContent = action
     ? "Valider lance le traitement des pièces choisies."
     : "La lecture locale est disponible sans clé. La clé permet de lancer le tri et l’extraction."
-  id("avis-cle").textContent = "La clé reste en mémoire pour cette séance."
+  id("avis-cle").textContent = coffre === "enregistree"
+    ? "Une clé chiffrée est enregistrée sur ce serveur. Une clé collée ici la remplace pour cette séance."
+    : "La clé reste en mémoire pour cette séance. Pour ne plus la recoller : python coffre.py enregistrer."
   acces.showModal()
   id("cle").focus()
 }
 
+// Clé gardée chiffrée côté serveur (coffre.py) : la page ne la voit jamais, elle sait seulement si elle existe.
+async function consulterCoffre() {
+  try {
+    const reponse = await fetch("/api/session", { mode: "same-origin", redirect: "error" })
+    coffre = (await reponse.json()).cle || "absente"
+  } catch {
+    coffre = "absente"
+  }
+  if (coffre === "illisible") informer("Le coffre de la clé ne s’ouvre pas sur ce serveur. Collez une clé ou enregistrez-la à nouveau.", true)
+  afficher()
+}
+
+// Une clé refusée par OpenAI est oubliée, qu'elle vienne de la page ou du coffre.
+function oublierCle() {
+  if (!cle) coffre = "refusee"
+  cle = ""
+}
+
 function demander(lot, type) {
   if (occupe || !lot.length) return
-  if (!cle) regler(() => traiter(lot, type))
+  if (!cle && coffre !== "enregistree") regler(() => traiter(lot, type))
   else traiter(lot, type)
 }
 
@@ -129,7 +151,7 @@ async function traiter(lot, type) {
       faits++
     } catch (erreur) {
       doc.erreur = erreur.message
-      if (erreur.statut === 401) cle = ""
+      if (erreur.statut === 401) oublierCle()
       if (!erreur.statut || erreur.statut >= 500 || [401, 403, 404, 429].includes(erreur.statut))
         arret = "Traitement suspendu. " + erreur.message
       else faits++
@@ -273,7 +295,7 @@ id("oublier").onclick = () => {
   informer("Clé retirée de cette séance.")
 }
 window.addEventListener("pagehide", () => { cle = ""; id("cle").value = "" })
-window.addEventListener("pageshow", () => afficher())
+window.addEventListener("pageshow", () => consulterCoffre())
 window.addEventListener("dragover", e => {
   e.preventDefault()
   if (!occupe) document.body.classList.add("depot")
@@ -292,8 +314,8 @@ window.addEventListener("drop", e => {
 export const seance = {
   fichiers: () => pieces.map(doc => doc.fichier),
   occupe: () => occupe,
-  avecCle: action => { if (cle) action(); else regler(action) },
+  avecCle: action => { if (cle || coffre === "enregistree") action(); else regler(action) },
   reserver: etat => { occupe = etat; afficher() },
-  oublierCle: () => { cle = ""; afficher() },
+  oublierCle: () => { oublierCle(); afficher() },
   lire: fichier => requete("traiter", fichier),
 }
