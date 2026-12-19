@@ -183,7 +183,16 @@ async function lire(doc) {
   doc.echecLocal = ""
   afficher()
   try {
-    doc.apercu = await requete("apercu", doc.fichier)
+    for (let essai = 1; ; essai++) {
+      try {
+        doc.apercu = await requete("apercu", doc.fichier)
+        break
+      } catch (erreur) {
+        if (erreur.statut !== 429 || essai >= 20) throw erreur
+        informer("Lecture locale · serveur occupé, nouvel essai dans quelques secondes…")
+        await pause(5000)
+      }
+    }
     await memoriser(doc)
   } catch (erreur) {
     doc.echecLocal = erreur.message

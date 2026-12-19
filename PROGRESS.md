@@ -1,5 +1,13 @@
 # Traitement des documents
 
+## 19 décembre 2026 · Intégration de la présentation et du lecteur
+
+La PR #32 a intégré le lecteur de la PR #23 sur la branche principale. La présentation, la fiche technique C et le plein écran complètent cette version. Les deux serveurs partagent la préparation des pages et des contrôles, tout en conservant le suivi des appels au modèle et le traitement de deux pièces en parallèle.
+
+« Explorer le PDF » prépare les zones manquantes des anciennes séances au premier clic, sans clé. Une nouvelle alerte locale apparaît dans la fiche et le filtre « À vérifier », même si l’ancienne fiche indiquait « OK ». Les deux serveurs autorisent 200 aperçus par minute, gardent la limite de 30 traitements par minute et le navigateur réessaie en cas de saturation.
+
+Les tests ont couvert les huit PDF fictifs, la reprise après refus temporaire, une ancienne fiche, deux traitements simultanés simulés, le survol du 05 et la restauration de 200 petits PDF de test. Les 11 tests JavaScript et 181 tests Python passent sous Windows. Deux tests de droits Unix sont ignorés. Aucun appel au modèle réel pendant ces vérifications.
+
 ## 19 décembre 2026 · Présentation de la réception
 
 Le bouton « Présentation · 2 min » dans « Le parcours » et le lien `/#presentation` ouvrent cinq vues sans clé. La facture 05 illustre le trajet du PDF entre le navigateur, le serveur local et le modèle. Les schémas séparent le texte de tri, le PDF envoyé pour extraction et le montant du QR décodé localement. Le support à projeter hors connexion est dans `docs/Les-Melezes-du-PDF-au-controle.pdf`.
@@ -8,7 +16,7 @@ Le contrôle dans Chrome couvre les flèches, la télécommande, les notes, le p
 
 ## 19 décembre 2026 · Présentation et reprise de la séance
 
-La version locale du port 8002 réunit le lecteur et les changements de la branche principale jusqu’à la fusion de la PR #29. La boîte affiche la consommation. Le navigateur enregistre les pièces et les fiches dans IndexedDB, avec un identifiant de séance dans sessionStorage. Une clé collée reste en mémoire et doit être saisie à nouveau après actualisation. Une ancienne page chargée avant cette évolution ne peut pas enregistrer rétroactivement ses pièces.
+La première intégration sur le port 8002 réunissait le lecteur et les changements de la branche principale jusqu’à la fusion de la PR #29. La boîte affiche la consommation. Le navigateur enregistre les pièces et les fiches dans IndexedDB, avec un identifiant de séance dans sessionStorage. Une clé collée reste en mémoire et doit être saisie à nouveau après actualisation. Une ancienne page chargée avant cette évolution ne peut pas enregistrer rétroactivement ses pièces.
 
 - Le lien `/#technique-c` ouvre la fiche d’architecture et le schéma détaillé. Le format simplifié passe en vertical lorsque des choix sont imbriqués. La fiche précise le rôle du navigateur, de FastAPI, des bibliothèques PDF et QR, du modèle, des contrôles et du stockage.
 - Le plein écran du navigateur est accessible depuis la boîte, le guide et le lecteur, sans installation. La fiche 05 reste sélectionnée au changement d’affichage dans le lecteur.
