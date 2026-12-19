@@ -7,6 +7,7 @@
   <link rel="icon" href="/sapin.svg">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/guide.css">
+  <link rel="stylesheet" href="/lecteur.css">
   <script type="module" src="/session.js"></script>
   <script type="module" src="/guide.js"></script>
   <link rel="stylesheet" href="/evaluation.css">
@@ -16,6 +17,11 @@
 </head>
 <body>
   <svg class="symboles" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="lecture" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M14 4v16M6 9h4m-4 4h3"/></symbol>
+    <symbol id="recul" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="avance" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="largeur" viewBox="0 0 24 24"><path d="M2 5v14M22 5v14M5 12h14m-4-4 4 4-4 4m-6 0-4-4 4-4"/></symbol>
+    <symbol id="epingle" viewBox="0 0 24 24"><path d="M8 4h8m-7 0v6l-3 4v1h12v-1l-3-4V4m-3 11v6"/></symbol>
     <symbol id="livre" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></symbol>
     <symbol id="verrou" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
     <symbol id="saisie" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="m12 11 9-9m-4 4 3 3m-6 0 2 2"/></symbol>
@@ -95,7 +101,7 @@
       </div>
       <aside id="fiche" aria-label="Fiche du document"></aside>
     </section>
-    <footer><svg><use href="#verrou"/></svg><span>Les fichiers restent sur cet ordinateur jusqu’au lancement du traitement. Pièces et fiches survivent à l’actualisation et s’effacent après la fermeture de l’onglet. Une clé collée reste en mémoire jusqu’à l’actualisation de l’onglet. Une clé enregistrée avec coffre.py reste chiffrée sur le serveur.</span></footer>
+    <footer><svg><use href="#verrou"/></svg><span>Le lecteur fonctionne sur le serveur local, sans clé. Le traitement avec OpenAI envoie le texte pour le tri, puis le PDF de chaque pièce classée, courriers compris. Ces appels peuvent être facturés. Pièces et fiches survivent à l’actualisation et s’effacent après la fermeture de l’onglet. Une clé enregistrée avec coffre.py reste chiffrée sur le serveur.</span></footer>
   </main>
   <dialog id="fenetre-conso" class="large-fenetre" aria-labelledby="titre-detail-conso">
     <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
@@ -109,12 +115,64 @@
     </div>
     <p id="conso-total"></p>
   </dialog>
+  <dialog id="lecteur" aria-label="Lecture interactive du PDF">
+    <div class="bande-lecture">
+      <button id="fermer-lecteur" class="discret" aria-label="Retour à la boîte de réception" autofocus><svg><use href="#recul"/></svg><span>Réception</span></button>
+      <select id="document-lu" aria-label="Document à consulter"></select>
+      <span id="mode-lecture"></span>
+      <a id="fichier-lu" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir le PDF dans un nouvel onglet"><span>PDF original</span><svg><use href="#ouvrir"/></svg></a>
+    </div>
+    <div class="plan-lecture">
+      <section class="visionneuse" aria-label="Page du PDF">
+        <div id="barre-page">
+          <div>
+            <button id="page-avant" aria-label="Page précédente"><svg><use href="#recul"/></svg></button>
+            <span id="pagination"></span>
+            <button id="page-apres" aria-label="Page suivante"><svg><use href="#avance"/></svg></button>
+          </div>
+          <div>
+            <button id="zoom-moins" aria-label="Réduire">−</button>
+            <span id="echelle"></span>
+            <button id="zoom-plus" aria-label="Agrandir">+</button>
+            <button id="ajuster" aria-label="Ajuster à la largeur" title="Ajuster à la largeur"><svg><use href="#largeur"/></svg></button>
+          </div>
+        </div>
+        <div id="papier">
+          <p id="attente-page" role="status"></p>
+          <div id="feuille" hidden></div>
+        </div>
+        <p id="geste">Survolez une zone pour la lire. Cliquez pour l’épingler.</p>
+      </section>
+      <aside id="panneau" aria-label="Analyse de la pièce">
+        <div class="resume-lecture">
+          <div class="couverture-titre"><h2>Couverture</h2><strong id="score-lecture"></strong></div>
+          <div id="segments" aria-hidden="true"></div>
+          <div class="taux-lecture"><span id="total-zones"></span><button id="toutes-zones">Choisir une zone</button></div>
+          <div id="etats" aria-label="Filtrer par état"></div>
+        </div>
+        <div id="contenu-fiche">
+          <p id="avis-lecture" hidden></p>
+          <div id="inspection">
+            <div class="ligne-etat">
+              <span id="etat-zone"></span>
+              <button id="fixer" aria-pressed="false"><svg><use href="#epingle"/></svg><span>Épingler</span></button>
+            </div>
+            <div id="detail-zone"></div>
+          </div>
+          <div id="inventaire" hidden>
+            <div class="ligne-etat"><h3 id="libelle-liste"></h3><button id="retour-detail">Retour au détail</button></div>
+            <div id="liste-zones"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </dialog>
   <dialog id="acces" aria-labelledby="titre-cle">
     <form id="configuration" autocomplete="off">
       <button type="button" class="icone quitter" aria-label="Fermer"><svg><use href="#fermer"/></svg></button>
       <h2 id="titre-cle">Clé OpenAI</h2>
       <p id="but"></p>
-      <p>Le tri envoie le texte à OpenAI. Pour les factures et les offres, l’extraction envoie aussi le PDF. Ces appels peuvent être facturés sur votre compte.</p>
+      <p>Le tri envoie le texte à OpenAI. L’extraction envoie aussi le PDF des pièces classées, courriers compris. Ces appels peuvent être facturés sur votre compte.</p>
       <label for="cle">Clé personnelle</label>
       <input type="password" id="cle" placeholder="Coller la clé ici" autocomplete="off" required minlength="8" maxlength="512" spellcheck="false">
       <small id="avis-cle" role="status">La clé reste en mémoire pour cette séance.</small>
@@ -147,7 +205,8 @@
             <p>Sur la facture d’origine, la menuiserie demande 2 954.35 CHF, toutes taxes comprises (TTC). Le code QR de paiement indique 2 932.65 CHF. Quel montant faut-il payer ?</p>
             <p>Le programme relève l’écart. La réception vérifie alors la facture avec le fournisseur. Essayez de changer le montant du QR pour voir quand l’alerte disparaît.</p>
             <details><summary>Que fait chaque bouton ?</summary>
-              <p><strong>Choisir des fichiers</strong> ou <strong>Ajouter</strong> place la pièce en attente. <strong>Lire localement</strong> affiche le texte et le QR sur cet ordinateur, sans clé. La pièce reste à classer.</p>
+              <p><strong>Choisir des fichiers</strong> ou <strong>Ajouter</strong> lance la lecture locale. <strong>Explorer le PDF</strong> affiche la page et ses explications sans clé. Sélectionnez un état pour retrouver les passages concernés.</p>
+              <p>La couverture indique la part des zones repérées qui ont une explication ou un contrôle concluant. Une anomalie expliquée compte aussi. À 100 %, une facture peut encore être à vérifier.</p>
               <p><strong>Traiter ce PDF</strong> lance le classement et la création d’une fiche. Le tableau distingue les pièces « OK » de celles « À vérifier ». Aucun paiement ne part de l’application.</p>
             </details>
           </article>
@@ -156,7 +215,7 @@
             <p>Python lit le texte sur votre ordinateur. Le modèle GPT-6 Luna reçoit ce texte par <strong>Decisions</strong> et choisit un type. Un score de 97 % pour « Facture » concerne uniquement ce choix. Il ne garantit pas que le montant est juste.</p>
             <p>Python décode ensuite le QR. Pour lire le total imprimé, <strong>Responses</strong> reçoit le PDF original. Python compare les deux montants obtenus séparément.</p>
             <details><summary>Modèle, API et clé, quelle différence ?</summary>
-              <p>Le modèle de langage (LLM) interprète le contenu. Une API permet au programme de lui adresser une demande. Ici, le même modèle répond à une question à choix limité puis remplit une fiche pour les factures et les offres.</p>
+              <p>Le modèle de langage (LLM) interprète le contenu. Une API permet au programme de lui adresser une demande. Ici, le même modèle répond à une question à choix limité puis remplit une fiche pour les factures, les offres et les courriers.</p>
               <p>La clé autorise les appels sur votre compte. Ses droits délimitent les opérations permises. Les deux appels peuvent consommer des crédits. L’onglet garde la clé en mémoire et la transmet au serveur local à chaque demande de traitement.</p>
               <p>Notre application fixe le seuil de tri à 80 %. En dessous, si le type est incertain ou si le texte manque, la réception choisit le type. Le lot continue avec les autres pièces. Après confirmation, Python reprend cette pièce sans redemander le type au modèle.</p>
             </details>
@@ -253,8 +312,8 @@
         </details>
         <details class="lire-bpmn"><summary>Où vont les données de la facture 05 ?</summary>
           <p><strong>Dans le guide</strong>, les chiffres de la menuiserie servent d’exemple. Changer le QR ou le scénario ne lit aucune pièce de la boîte et ne consomme aucun crédit.</p>
-          <p><strong>Sur votre ordinateur</strong>, « Lire localement » confie le PDF à Python. Il en extrait le texte et décode le QR. La fiche reste dans l’onglet, même après actualisation, jusqu’au retrait de la pièce ou à la fermeture de l’onglet.</p>
-          <p><strong>Chez OpenAI</strong>, lors du traitement automatique, Decisions reçoit le texte pour le tri. Responses reçoit ensuite le PDF complet de la facture, bulletin de paiement compris. Replier les coordonnées dans la fiche les cache à l’écran, sans modifier le document envoyé.</p>
+          <p><strong>Sur votre ordinateur</strong>, Python lit le texte et le QR dès l’import. Explorer les zones ne sollicite aucun modèle. La fiche reste dans l’onglet, même après actualisation, jusqu’au retrait de la pièce ou à la fermeture de l’onglet.</p>
+          <p><strong>Chez OpenAI</strong>, lors du traitement automatique, Decisions reçoit le texte pour le tri. Responses reçoit ensuite le PDF complet des pièces classées, courriers et bulletins de paiement compris. Replier les coordonnées dans la fiche les cache à l’écran, sans modifier le document envoyé.</p>
         </details>
       </section>
     </div>
