@@ -1,0 +1,464 @@
+{
+  "individuels": {
+    "doc_09.pdf": {
+      "type_attendu": "facture",
+      "fournisseur": "Fromagerie des Dents Blanches Sàrl",
+      "date": "02.12.2026",
+      "numero": "FDB-2026-1184",
+      "montant_ht": 773.4,
+      "tva": 21.49,
+      "montant_ttc": 794.9,
+      "qr": {
+        "iban": "CH9630808000001184220",
+        "montant": 794.9,
+        "reference": "000021000000000000002011845"
+      },
+      "statut_attendu": "ok",
+      "pourquoi": "Montant du QR = total TTC ; deux taux de TVA (2.6 % et 8.1 %)."
+    },
+    "doc_10.pdf": {
+      "type_attendu": "facture",
+      "fournisseur": "Blanchisserie Alpine Services SA",
+      "date": "30.11.2026",
+      "numero": "2026/11-087",
+      "montant_ht": 3060.0,
+      "tva": 247.86,
+      "montant_ttc": 3307.85,
+      "qr": {
+        "iban": "CH3600767000088220010",
+        "montant": 3307.85,
+        "reference": "RF52202611087"
+      },
+      "statut_attendu": "ok",
+      "pourquoi": "Référence créancier RF (SCOR) au lieu d'une référence QR."
+    },
+    "doc_11.pdf": {
+      "type_attendu": "facture",
+      "fournisseur": "Électricité Morand & Fils Sàrl",
+      "date": "05.12.2026",
+      "numero": "E-4471",
+      "montant_ht": 1282.5,
+      "tva": 103.88,
+      "montant_ttc": 1386.4,
+      "qr": {
+        "iban": "CH2230123000000447100",
+        "montant": 1368.4,
+        "reference": "044710000000000000000447111"
+      },
+      "statut_attendu": "à vérifier",
+      "pourquoi": "Le QR indique 1'368.40 mais le total TTC est 1'386.40 : chiffres inversés."
+    },
+    "doc_12.pdf": {
+      "type_attendu": "facture",
+      "fournisseur": "Cave du Coteau d'Or SA",
+      "date": "08.12.2026",
+      "numero": "CCO-26-0932",
+      "montant_ht": 2353.2,
+      "tva": 190.61,
+      "montant_ttc": 2543.8,
+      "qr": {
+        "iban": "CH63002350000C0932000",
+        "montant": null,
+        "reference": null
+      },
+      "statut_attendu": "à vérifier",
+      "pourquoi": "Le QR ne contient ni montant ni référence : impossible de comparer au total."
+    },
+    "doc_13.pdf": {
+      "type_attendu": "facture",
+      "fournisseur": "ResaNuage SA",
+      "date": "10.12.2026",
+      "numero": "RN-000781",
+      "montant_ht": 3258.0,
+      "tva": 263.9,
+      "montant_ttc": 3621.9,
+      "qr": {
+        "iban": "CH4430456000000781000",
+        "montant": 3621.9,
+        "reference": "000781000000000000000007815"
+      },
+      "statut_attendu": "à vérifier",
+      "pourquoi": "HT + TVA = 3'521.90, mais le total TTC imprimé (et le QR) vaut 3'621.90 : erreur de calcul."
+    },
+    "doc_14.pdf": {
+      "type_attendu": "facture",
+      "fournisseur": "Épicerie fine Vallon Gourmand",
+      "date": "11.12.2026",
+      "numero": "VG-2026-311",
+      "montant_ht": 774.4,
+      "tva": 33.88,
+      "montant_ttc": 808.3,
+      "qr": {
+        "iban": "CH6630765000000311000",
+        "montant": 808.3,
+        "reference": "020263110000000000000003116"
+      },
+      "statut_attendu": "ok",
+      "pourquoi": "Facture correcte, plusieurs taux de TVA."
+    },
+    "doc_15.pdf": {
+      "type_attendu": "offre",
+      "fournisseur": "Menuiserie du Grand-Pré Sàrl",
+      "date": "28.11.2026",
+      "numero": "O-26-145",
+      "validite": "28.12.2026",
+      "lignes": [
+        {
+          "designation": "Tête de lit en mélèze massif",
+          "quantite": 6,
+          "prix": 690.0
+        },
+        {
+          "designation": "Table de chevet sur mesure",
+          "quantite": 12,
+          "prix": 245.0
+        },
+        {
+          "designation": "Penderie avec portes coulissantes",
+          "quantite": 6,
+          "prix": 1180.0
+        },
+        {
+          "designation": "Pose et montage",
+          "quantite": 32,
+          "prix": 78.0
+        }
+      ],
+      "statut_attendu": "ok",
+      "pourquoi": "Offre complète."
+    },
+    "doc_16.pdf": {
+      "type_attendu": "offre",
+      "fournisseur": "Atelier Pixelsapin Sàrl",
+      "date": "03.12.2026",
+      "numero": "PX-0412",
+      "validite": "31.01.2027",
+      "lignes": [
+        {
+          "designation": "Atelier de cadrage",
+          "quantite": 1,
+          "prix": 1200.0
+        },
+        {
+          "designation": "Maquettes (6 pages types)",
+          "quantite": 6,
+          "prix": 480.0
+        },
+        {
+          "designation": "Intégration et développement",
+          "quantite": 54,
+          "prix": 125.0
+        },
+        {
+          "designation": "Connexion au moteur de réservation",
+          "quantite": 1,
+          "prix": 1650.0
+        },
+        {
+          "designation": "Hébergement, première année",
+          "quantite": 1,
+          "prix": 360.0
+        }
+      ],
+      "statut_attendu": "ok",
+      "pourquoi": "Devis complet ; le mot « Devis » remplace « Offre »."
+    },
+    "doc_17.pdf": {
+      "type_attendu": "offre",
+      "fournisseur": "InoxAlp Équipements SA",
+      "date": "07.12.2026",
+      "numero": "IA-26-2290",
+      "validite": null,
+      "lignes": [
+        {
+          "designation": "Four mixte 10 niveaux GN 1/1",
+          "quantite": 1,
+          "prix": 14800.0
+        },
+        {
+          "designation": "Cellule de refroidissement rapide",
+          "quantite": 1,
+          "prix": 6900.0
+        },
+        {
+          "designation": "Plan de travail inox 2 m",
+          "quantite": 3,
+          "prix": 1150.0
+        },
+        {
+          "designation": "Installation et mise en service",
+          "quantite": 1,
+          "prix": 1800.0
+        },
+        {
+          "designation": "Remise de fidélité 5 %",
+          "quantite": 1,
+          "prix": -1312.5
+        }
+      ],
+      "statut_attendu": "à vérifier",
+      "pourquoi": "Validité absente ; une ligne de remise négative."
+    },
+    "doc_18.pdf": {
+      "type_attendu": "à trier à la main",
+      "fournisseur": "Association hôtelière de la Vallée",
+      "date": "01.12.2026",
+      "statut_attendu": "ok",
+      "pourquoi": "Courrier d'information, ni facture ni offre."
+    },
+    "doc_19.pdf": {
+      "type_attendu": "à trier à la main",
+      "fournisseur": "Blanchisserie Alpine Services SA",
+      "date": "09.12.2026",
+      "statut_attendu": "à vérifier",
+      "pourquoi": "Rappel avec QR : ce n'est pas une nouvelle facture (risque de doublon). Cas ambigu."
+    },
+    "doc_20.pdf": {
+      "type_attendu": "à trier à la main",
+      "fournisseur": "Voyages Edelweiss Tours GmbH",
+      "date": "12.12.2026",
+      "statut_attendu": "ok",
+      "pourquoi": "Contient des prix mais ce n'est ni une facture reçue ni une offre d'un fournisseur."
+    }
+  },
+  "lots": {
+    "lot_A_factures.pdf": [
+      {
+        "type_attendu": "facture",
+        "fournisseur": "Boucherie Chevalley-Rouiller",
+        "date": "01.12.2026",
+        "numero": "BCR-55210",
+        "montant_ht": 1348.0,
+        "tva": 35.05,
+        "montant_ttc": 1383.05,
+        "qr": {
+          "iban": "CH8930808000000552100",
+          "montant": 1383.05,
+          "reference": "055210000000000000000552105"
+        },
+        "statut_attendu": "ok",
+        "pourquoi": "Facture correcte.",
+        "pages": [
+          1,
+          1
+        ]
+      },
+      {
+        "type_attendu": "facture",
+        "fournisseur": "Thermo-Chablais SA",
+        "date": "04.12.2026",
+        "numero": "TC-2026-0457",
+        "montant_ht": 3802.0,
+        "tva": 307.96,
+        "montant_ttc": 4109.95,
+        "qr": {
+          "iban": "CH7030222000000457000",
+          "montant": 4109.95,
+          "reference": "020260457000000000000004579"
+        },
+        "statut_attendu": "ok",
+        "pourquoi": "Facture sur deux pages : le QR est sur la 2e page.",
+        "pages": [
+          2,
+          3
+        ]
+      },
+      {
+        "type_attendu": "facture",
+        "fournisseur": "Clair-Vitrage Nettoyage Sàrl",
+        "date": "12.12.2026",
+        "numero": "CV-1203",
+        "montant_ht": 1970.0,
+        "tva": 159.57,
+        "montant_ttc": 2129.55,
+        "qr": {
+          "iban": "CH4130999000000120300",
+          "montant": 2129.55,
+          "reference": "012030000000000000000012036"
+        },
+        "statut_attendu": "à vérifier",
+        "pourquoi": "L'IBAN écrit dans le texte n'est pas celui du QR.",
+        "pages": [
+          4,
+          4
+        ]
+      }
+    ],
+    "lot_B_offres.pdf": [
+      {
+        "type_attendu": "offre",
+        "fournisseur": "Les Jardins du Mont Sàrl",
+        "date": "14.12.2026",
+        "numero": "JM-27-003",
+        "validite": "31.03.2027",
+        "lignes": [
+          {
+            "designation": "Taille des haies et arbustes",
+            "quantite": 16,
+            "prix": 72.0
+          },
+          {
+            "designation": "Plantation massifs d'été",
+            "quantite": 1,
+            "prix": 1850.0
+          },
+          {
+            "designation": "Copeaux de mélèze (m3)",
+            "quantite": 6,
+            "prix": 95.0
+          }
+        ],
+        "statut_attendu": "ok",
+        "pourquoi": "Offre complète.",
+        "pages": [
+          1,
+          1
+        ]
+      },
+      {
+        "type_attendu": "offre",
+        "fournisseur": "Imprimerie du Rhône SA",
+        "date": "15.12.2026",
+        "numero": "D-88412",
+        "validite": "14.01.2027",
+        "lignes": [
+          {
+            "designation": "Cartes de menu, papier recyclé A4",
+            "quantite": 300,
+            "prix": 2.4
+          },
+          {
+            "designation": "Dépliants hôtel, 3 volets",
+            "quantite": 2000,
+            "prix": 0.38
+          },
+          {
+            "designation": "Cartes-clés personnalisées",
+            "quantite": 500,
+            "prix": 1.1
+          }
+        ],
+        "statut_attendu": "ok",
+        "pourquoi": "Devis complet.",
+        "pages": [
+          2,
+          2
+        ]
+      },
+      {
+        "type_attendu": "offre",
+        "fournisseur": "AquaZen Wellness Technik AG",
+        "date": "16.12.2026",
+        "numero": "AZ-2026-118",
+        "validite": "15.02.2027",
+        "lignes": [
+          {
+            "designation": "Sauna finlandais 6 places",
+            "quantite": 1,
+            "prix": 18500.0
+          },
+          {
+            "designation": "Bain de vapeur, générateur 9 kW",
+            "quantite": 1,
+            "prix": 9800.0
+          },
+          {
+            "designation": "Douche à expérience",
+            "quantite": 2,
+            "prix": 3400.0
+          },
+          {
+            "designation": "Montage et mise en service",
+            "quantite": 1,
+            "prix": 4200.0
+          }
+        ],
+        "statut_attendu": "ok",
+        "pourquoi": "Offre complète, fournisseur alémanique.",
+        "pages": [
+          3,
+          3
+        ]
+      }
+    ],
+    "lot_C_mixte.pdf": [
+      {
+        "type_attendu": "facture",
+        "fournisseur": "Fleurs des Cimes",
+        "date": "15.12.2026",
+        "numero": "FC-26-219",
+        "montant_ht": 812.0,
+        "tva": 65.77,
+        "montant_ttc": 877.75,
+        "qr": {
+          "iban": "CH7530654000000219000",
+          "montant": 877.75,
+          "reference": "026219000000000000000002190"
+        },
+        "statut_attendu": "ok",
+        "pourquoi": "Facture correcte.",
+        "pages": [
+          1,
+          1
+        ]
+      },
+      {
+        "type_attendu": "à trier à la main",
+        "fournisseur": "Famille Studer",
+        "date": "10.12.2026",
+        "statut_attendu": "ok",
+        "pourquoi": "Lettre d'un client.",
+        "pages": [
+          2,
+          2
+        ]
+      },
+      {
+        "type_attendu": "offre",
+        "fournisseur": "Navettes Portes-du-Soleil Sàrl",
+        "date": "16.12.2026",
+        "numero": "NPS-0087",
+        "validite": "31.12.2026",
+        "lignes": [
+          {
+            "designation": "Navette gare d'Aigle - hôtel (aller)",
+            "quantite": 14,
+            "prix": 38.0
+          },
+          {
+            "designation": "Navette hôtel - gare d'Aigle (retour)",
+            "quantite": 14,
+            "prix": 38.0
+          },
+          {
+            "designation": "Transferts quotidiens vers la télécabine",
+            "quantite": 3,
+            "prix": 120.0
+          }
+        ],
+        "statut_attendu": "ok",
+        "pourquoi": "Offre complète.",
+        "pages": [
+          3,
+          3
+        ]
+      },
+      {
+        "type_attendu": "facture",
+        "fournisseur": "Épicerie fine Vallon Gourmand",
+        "date": "17.12.2026",
+        "numero": "VG-2026-318",
+        "montant_ht": 492.0,
+        "tva": 12.79,
+        "montant_ttc": 504.8,
+        "qr": null,
+        "statut_attendu": "à vérifier",
+        "pourquoi": "Facture sans QR-facture : rien à comparer, paiement à saisir à la main.",
+        "pages": [
+          4,
+          4
+        ]
+      }
+    ]
+  }
+}
