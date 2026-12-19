@@ -1,5 +1,6 @@
 import { ecartsDeTemps, processus } from "./processus.js"
 import { afficherProcessus, responsable } from "./bpmn.js"
+import { installerPresentation } from "./presentation.js"
 
 const id = nom => document.getElementById(nom)
 const guide = id("aide")
@@ -199,3 +200,4 @@ simuler()
 afficher()
 suivreLien()
 window.addEventListener("hashchange", suivreLien)
+installerPresentation(guide, { total, qr: montants.original, francs, lotsParalleles: Boolean(id("nombre")) })

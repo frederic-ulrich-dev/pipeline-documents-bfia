@@ -1,3 +1,5 @@
+@import url("./presentation.css");
+
 body:has(#aide[open]) { overflow: hidden; }
 #aide {
   width: 100%;

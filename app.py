@@ -28,6 +28,8 @@ RESSOURCES = {
     "/guide.js": ("guide.js", "text/javascript"),
     "/processus.js": ("processus.js", "text/javascript"),
     "/bpmn.js": ("bpmn.js", "text/javascript"),
+    "/presentation.js": ("presentation.js", "text/javascript"),
+    "/presentation.css": ("presentation.css", "text/css"),
     "/alpes.svg": ("alpes.svg", "image/svg+xml"),
     "/sapin.svg": ("sapin.svg", "image/svg+xml"),
     "/evaluation.js": ("evaluation.js", "text/javascript"),

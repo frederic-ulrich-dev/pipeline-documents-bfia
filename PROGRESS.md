@@ -1,5 +1,11 @@
 # Traitement des documents
 
+## 19 décembre 2026 · Présentation de la réception
+
+Le bouton « Présentation · 2 min » dans « Le parcours » et le lien `/#presentation` ouvrent cinq vues sans clé. La facture 05 illustre le trajet du PDF entre le navigateur, le serveur local et le modèle. Les schémas séparent le texte de tri, le PDF envoyé pour extraction et le montant du QR décodé localement. Le support à projeter hors connexion est dans `docs/Les-Melezes-du-PDF-au-controle.pdf`.
+
+Le contrôle dans Chrome couvre les flèches, la télécommande, les notes, le plein écran, le retour au guide et l’impression des cinq pages. La présentation ne lit aucun document de la séance. Les quatre tests de la présentation passent.
+
 ## 18 décembre 2026
 
 L’hôtel veut classer une série de pièces, retrouver le document original et comprendre les écarts de paiement. La réception choisit les PDF sur son ordinateur et consulte une fiche par document. Le tri manuel doit permettre de poursuivre la lecture sans refaire le classement.
