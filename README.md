@@ -49,12 +49,12 @@ Chaque appel au modèle est noté dans `donnees/consommation.db` (ignoré par gi
 Les prix ne sont jamais devinés. Recopiez-les depuis la page tarifaire officielle, en prix par million de jetons :
 
 ```bash
-.venv/bin/python consommation.py tarif --modele gpt-6-luna --entree … --cache … --sortie … --devise USD --source https://…
+.venv/bin/python consommation.py tarif --modele gpt-6-luna --entree … --cache … --sortie … --ecriture-30m … --ecriture-12h … --devise USD --source https://…
 .venv/bin/python consommation.py rapport                      # totaux par modèle et opération, coût moyen par document
 .venv/bin/python consommation.py rapport --depuis 2026-12-01
 ```
 
-Un tarif saisi plus tard s’applique aussi aux appels passés depuis sa date d’effet. Le même rapport est disponible en JSON sur `/api/consommation`.
+Un tarif saisi plus tard s’applique aussi aux appels passés depuis sa date d’effet. Les jetons d’entrée écrits en cache ont leur propre prix : pour GPT-5.6 et les modèles suivants, 1,25 fois le prix d’entrée pour un cache de 30 minutes et 2,5 fois pour 12 heures. Sans prix d’écriture saisi, ils sont comptés au prix d’entrée. Le même rapport est disponible en JSON sur `/api/consommation`.
 
 ## Explorer le parcours sans clé
 
