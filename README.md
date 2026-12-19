@@ -30,6 +30,18 @@ La liste et les fiches restent dans l’onglet. **Retirer** demande confirmation
 
 Le montant du QR reste visible pour le contrôle. Dépliez **IBAN et référence du QR** ou **Texte du PDF** pour consulter le détail. Replier ces sections retire le contenu de la page affichée. Le PDF original contient toujours les informations de paiement, y compris quand le programme l’envoie à OpenAI.
 
+### Garder la clé OpenAI d’une séance à l’autre
+
+Pour ne plus coller la clé à chaque actualisation, enregistrez-la une fois dans le coffre chiffré, depuis votre propre terminal :
+
+```bash
+.venv/bin/python coffre.py enregistrer   # saisie masquée : collez la clé puis Entrée
+.venv/bin/python coffre.py etat          # vérifie, sans jamais afficher la clé
+.venv/bin/python coffre.py supprimer     # efface le coffre
+```
+
+La clé est chiffrée dans `.env.chiffre`, ignoré par git. La clé qui la déchiffre est rangée hors du projet, dans `~/.config/boite-reception/cle-maitre` (lisible par vous seul). Le bouton affiche alors **Clé enregistrée**, et la page ne demande plus rien. Une clé collée dans la page reste prioritaire pour la séance. Chacun garde sa propre clé sur sa machine. Tant qu’il n’y a pas de comptes, toute personne qui atteint le serveur peut lancer des traitements payés avec cette clé : le serveur doit rester local ou derrière Tailscale.
+
 ## Explorer le parcours sans clé
 
 Dans la boîte de réception, ouvrez **Le parcours** ou accédez au [guide sur le serveur local](http://localhost:8000/#parcours). Le guide utilise un exemple fixe de la facture 05. Il ne lit pas les pièces de votre séance. Fermez-le avec **Retour à la boîte** ou la touche Échap pour retrouver la fiche sélectionnée.

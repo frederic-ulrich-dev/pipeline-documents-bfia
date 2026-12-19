@@ -25,7 +25,7 @@ Le professeur a validé l’exercice. Nous voulons maintenant en faire un produi
 
 ### Étapes
 
-1. **Clé OpenAI chiffrée côté serveur** : on n’a plus à la recoller après chaque rechargement. *(cette branche)*
+1. **Clé OpenAI chiffrée côté serveur** : on n’a plus à la recoller après chaque rechargement. *(fait sur cette branche, #7)*
 2. **Mesures** : coût par document et justesse sur le lot de documents fictifs.
 3. **Décisions d’équipe** : cible, framework, conservation des documents, hébergeur et modèle (OpenAI ou suisse).
 4. **Comptes et quotas**, puis **paiement**, puis **mise en ligne publique** avec les pages légales.
