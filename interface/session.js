@@ -11,6 +11,75 @@ let cle = ""
 let coffre = "absente"
 let suite
 
+// Mémoire de l'onglet : les pièces et leurs fiches survivent à l'actualisation de la page.
+// Elles restent dans le navigateur (IndexedDB), liées à cet onglet (sessionStorage) :
+// fermer l'onglet coupe le lien, et les restes d'onglets fermés sont effacés à la visite suivante.
+const OUBLI = 60 * 60 * 1000
+const hasard = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), o => o.toString(16).padStart(2, "0")).join("")
+const seanceId = sessionStorage.getItem("bfia-seance") || hasard()
+sessionStorage.setItem("bfia-seance", seanceId)
+let base
+
+function ouvrirBase() {
+  base ??= new Promise((ok, echec) => {
+    const demande = indexedDB.open("boite-reception", 1)
+    demande.onupgradeneeded = () => demande.result.createObjectStore("pieces", { keyPath: "cle" })
+    demande.onsuccess = () => ok(demande.result)
+    demande.onerror = () => echec(demande.error)
+  })
+  return base
+}
+
+async function magasin(mode, action) {
+  try {
+    const transaction = (await ouvrirBase()).transaction("pieces", mode)
+    const resultat = action(transaction.objectStore("pieces"))
+    await new Promise((ok, echec) => {
+      transaction.oncomplete = ok
+      transaction.onerror = transaction.onabort = () => echec(transaction.error)
+    })
+    return resultat
+  } catch {
+    return null
+  }
+}
+
+function memoriser(doc) {
+  doc.cle ??= seanceId + ":" + hasard()
+  doc.rang ??= Date.now() + Math.random()
+  const { cle, rang, fichier, fiche, apercu, erreur } = doc
+  return magasin("readwrite", store => store.put({
+    cle, seance: seanceId, rang, maj: Date.now(), fichier, fiche, apercu, erreur,
+  }))
+}
+
+function oublier(docs) {
+  return magasin("readwrite", store => { for (const doc of docs) if (doc.cle) store.delete(doc.cle) })
+}
+
+async function restaurer() {
+  const tout = await magasin("readonly", store => {
+    const demande = store.getAll()
+    return { get valeur() { return demande.result || [] } }
+  })
+  if (!tout) return
+  const lignes = tout.valeur
+  const perimees = lignes.filter(l => l.seance !== seanceId && Date.now() - l.maj > OUBLI)
+  if (perimees.length) await magasin("readwrite", store => { for (const l of perimees) store.delete(l.cle) })
+  const miennes = lignes.filter(l => l.seance === seanceId && l.fichier).sort((a, b) => a.rang - b.rang)
+  for (const l of miennes) {
+    pieces.push({
+      cle: l.cle, rang: l.rang, fichier: l.fichier, fiche: l.fiche, apercu: l.apercu, erreur: l.erreur,
+      lien: URL.createObjectURL(l.fichier.slice(0, l.fichier.size, "application/pdf")),
+    })
+  }
+  if (miennes.length) {
+    selection = pieces.find(aRevoir) || pieces[0]
+    informer(miennes.length + " pièce(s) retrouvée(s) après l’actualisation.")
+  }
+  afficher()
+}
+
 function informer(message = "", erreur = false) {
   id("message").textContent = message
   id("message").classList.toggle("incident", erreur)
@@ -89,6 +158,7 @@ async function lire(doc) {
   afficher()
   try {
     doc.apercu = await requete("apercu", doc.fichier)
+    memoriser(doc)
   } catch (erreur) {
     doc.echecLocal = erreur.message
   } finally {
@@ -157,6 +227,7 @@ async function traiter(lot, type) {
       else faits++
     } finally {
       doc.enCours = false
+      memoriser(doc)
     }
     if (arret) break
   }
@@ -182,6 +253,7 @@ async function ajouter(fichier) {
     throw new Error("Limite de 20 PDF et 24 Mo par lot.")
   const doc = { fichier, lien: URL.createObjectURL(fichier.slice(0, fichier.size, "application/pdf")) }
   pieces.push(doc)
+  await memoriser(doc)
   return doc
 }
 
@@ -243,6 +315,7 @@ function retirer(doc) {
   if (index === -1 || occupe || doc.lecture) return
   URL.revokeObjectURL(doc.lien)
   pieces.splice(index, 1)
+  oublier([doc])
   if (!pieces.some(aRevoir)) filtre = false
   selection = pieces[index] || pieces[index - 1] || null
   informer()
@@ -265,6 +338,7 @@ id("vider").onclick = () => id("confirmation").showModal()
 id("confirmer").onclick = () => {
   id("confirmation").close()
   for (const doc of pieces) URL.revokeObjectURL(doc.lien)
+  oublier(pieces.slice())
   pieces.length = 0
   filtre = false
   selection = null
@@ -296,6 +370,7 @@ id("oublier").onclick = () => {
 }
 window.addEventListener("pagehide", () => { cle = ""; id("cle").value = "" })
 window.addEventListener("pageshow", () => consulterCoffre())
+restaurer()
 window.addEventListener("dragover", e => {
   e.preventDefault()
   if (!occupe) document.body.classList.add("depot")
